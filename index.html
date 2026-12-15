@@ -1425,6 +1425,13 @@ button:active{transform:scale(.975)}
 .view:not([hidden]){animation:view-enter .28s cubic-bezier(.2,.8,.2,1) both}
 @keyframes view-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
 
+
+/* History buttons override legacy compact row button rules */
+#salaryView .history-entry .history-row .history-open,#advanceView .history-entry .history-row .history-open{display:flex;width:100%;height:auto;min-width:0;padding:10px;border:0;border-radius:0;background:transparent;color:var(--text);text-align:left}
+#salaryView .history-entry .history-row .history-open>span,#advanceView .history-entry .history-row .history-open>span{display:flex;margin:0;min-width:0;flex-direction:column;gap:3px}
+#salaryView .history-entry .history-row .history-open .history-chevron,#advanceView .history-entry .history-row .history-open .history-chevron{display:inline-block;margin:0;flex:0 0 auto}
+#salaryView .history-entry .history-row,#advanceView .history-entry .history-row{background:transparent!important}
+
 </style>
 </head>
 <body>
@@ -1634,6 +1641,7 @@ function load(){
  history=history.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100);
  ['salary','credit','mortgage','other'].forEach(k=>{const value=Number(state[k]);state[k]=Number.isFinite(value)&&value>=0?value:defaults[k];$(k).value=state[k];});
  render();
+ renderHistory();
 }
 function remaining(){return num('salary')-num('credit')-num('mortgage')-num('other')}
 function persist(){localStorage.setItem('kudaBabkiState',JSON.stringify(state));localStorage.setItem('kudaBabkiHistory',JSON.stringify(history))}
@@ -1656,7 +1664,6 @@ function render(){
  $('checkText').textContent=valid?'Процентные счета распределены':'Проверь суммы и проценты';
  $('checkAmount').textContent=money(allocatable); $('checkAmount').style.color=valid?'var(--green)':'var(--red)';
  $('saveBtn').disabled=!valid; $('saveBtn').style.opacity=valid?'1':'.45';
- renderHistory();
 }
 $('allocations').addEventListener('change',e=>{
  const id=e.target.dataset.pct;
@@ -1753,7 +1760,6 @@ function renderAdvance(){
  $('advanceWarning').textContent=valid?'':'Проценты категорий должны в сумме составлять ровно 100%.';
  $('saveAdvanceBtn').disabled=!valid;
  $('saveAdvanceBtn').style.opacity=valid?'1':'.45';
- renderAdvanceHistory();
 }
 let advancePersistTimer=null;
 $('advanceAmount').addEventListener('input',()=>{renderAdvance();clearTimeout(advancePersistTimer);advancePersistTimer=setTimeout(()=>{try{localStorage.setItem('kudaBabkiAdvanceAmount',$('advanceAmount').value);}catch(error){console.warn('ODDMONEY: не удалось сохранить сумму дополнительного дохода',error);}},180);});
@@ -1782,6 +1788,7 @@ function loadAdvance(){
  advanceHistory=advanceHistory.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100);
  $('advanceAmount').value=localStorage.getItem('kudaBabkiAdvanceAmount')||'25000';
  renderAdvance();
+ renderAdvanceHistory();
 }
 $('saveAdvanceBtn').addEventListener('click',()=>{
  if(advanceAllocations.reduce((s,a)=>s+a.pct,0)!==100)return;
