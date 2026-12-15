@@ -1,7 +1,8 @@
-const CACHE_NAME = 'oddmoney-v53';
+const CACHE_NAME = 'oddmoney-v54';
 const APP_SHELL = [
   './index.html',
   './manifest.webmanifest',
+  './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png'
@@ -10,8 +11,6 @@ const APP_SHELL = [
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // The app document is the only required shell asset. A missing optional
-    // icon must never prevent the offline app from being installed.
     await cache.add('./index.html');
     await Promise.all(
       APP_SHELL.filter(url => url !== './index.html').map(url =>
@@ -37,8 +36,6 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   if (request.mode === 'navigate') {
-    // Serve the cached app immediately. Refresh it in the background so a
-    // slow or stalled network cannot leave the installed app on a white screen.
     const update = fetch(request).then(response => {
       if (response && response.ok) {
         return caches.open(CACHE_NAME).then(cache => {
