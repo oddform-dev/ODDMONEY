@@ -6,8 +6,8 @@
     <linearGradient id="coin" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#72ffb5"/><stop offset="1" stop-color="#00c96e"/></linearGradient>
     <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="13"/></filter>
   </defs>
-  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-  <rect width="512" height="512" rx="112" fill="url(#glow)"/>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
   <ellipse cx="273" cy="391" rx="164" ry="27" fill="#00d879" opacity=".13" filter="url(#shadow)"/>
   <path d="M104 397V337c0-25 13-45 36-58l42-24v142z" fill="url(#bars)"/>
   <path d="M211 397V257c0-27 14-48 38-62l43-25v227z" fill="url(#bars)"/>
