@@ -1381,6 +1381,43 @@ body:not(.dark-theme) .stats-metric strong{color:#211b2b}
 #salaryAccounts .category-save-row,#advanceAccounts .category-save-row{bottom:calc(6px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){#allocations .item,#advanceAllocations .item{transition:none!important}}
 
+
+/* Stability update: lightweight, accessible motion and expandable history */
+.history-list{display:grid;gap:8px}
+.history-entry{min-width:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+.history-entry .history-row{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:6px;align-items:center;padding:0;border:0!important;background:transparent!important}
+.history-open{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;width:100%;padding:11px 10px;border:0;border-radius:0;background:transparent;text-align:left;color:var(--text);font:inherit}
+.history-open>span:first-child,.history-open>span:nth-child(2){display:flex;flex-direction:column;min-width:0;gap:3px}
+.history-open>span:nth-child(2){text-align:right}
+.history-open b{font-size:12px;line-height:1.3}
+.history-open small{font-size:10px;line-height:1.35;color:var(--muted)}
+.history-open .history-chevron{flex:0 0 auto;color:var(--muted);font-size:17px;transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+.history-open[aria-expanded="true"] .history-chevron{transform:rotate(180deg)}
+.history-delete{width:28px;height:30px;margin-right:5px;padding:0;border:0;background:transparent;color:var(--muted);font-size:16px}
+.history-breakdown{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),opacity .24s ease;border-top:0 solid var(--line)}
+.history-breakdown.is-open{grid-template-rows:1fr;opacity:1;border-top-width:1px}
+.history-breakdown-inner{min-height:0;overflow:hidden;padding:0 11px}
+.history-breakdown.is-open .history-breakdown-inner{padding:9px 11px 11px}
+.history-breakdown-row{display:grid;grid-template-columns:minmax(0,1fr) 42px minmax(75px,auto);gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 65%,transparent);font-size:11px}
+.history-breakdown-row span:first-child{min-width:0;overflow-wrap:anywhere}
+.history-breakdown-row span:nth-child(2){text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.history-breakdown-row b{text-align:right;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.history-breakdown-total{display:flex;justify-content:space-between;gap:10px;padding-top:9px;font-size:11px;color:var(--muted)}
+.history-breakdown-total b{color:var(--text);font-variant-numeric:tabular-nums}
+.history-breakdown-empty{padding:8px 0;color:var(--muted);font-size:11px}
+.donut{transition:background .55s cubic-bezier(.2,.8,.2,1),transform .35s cubic-bezier(.2,.8,.2,1)}
+.donut:hover{transform:scale(1.025)}
+.fill,.goal-progress-fill{transition:width .42s cubic-bezier(.2,.8,.2,1)}
+.panel{transition:border-color .24s ease,box-shadow .24s ease,transform .24s cubic-bezier(.2,.8,.2,1)}
+button{transition:filter .18s ease,transform .18s ease,background-color .2s ease,border-color .2s ease}
+button:active{transform:scale(.975)}
+.history-entry{animation:history-enter .28s both}
+@keyframes history-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:600px){.history-open{padding:10px 8px}.history-open b{font-size:11px}.history-open small{font-size:9px}.history-breakdown-row{grid-template-columns:minmax(0,1fr) 34px minmax(68px,auto);gap:6px}}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>
@@ -1486,6 +1523,7 @@ body:not(.dark-theme) .stats-metric strong{color:#211b2b}
   <div class="footer">Данные хранятся в этом браузере на этом устройстве. Регулярно создавай резервную копию, чтобы не потерять историю.</div>
 </div>
 <script>
+const clone = value => JSON.parse(JSON.stringify(value));
 const defaults = {
  salary:80000, credit:5000, mortgage:2000, other:0,
  allocations:[
@@ -1497,7 +1535,7 @@ const defaults = {
   {id:'reserve',name:'Резерв',pct:5,color:'#a9c6d8'}
  ]
 };
-let state = structuredClone(defaults);
+let state = clone(defaults);
 let history = [];
 const $ = id => document.getElementById(id);
 const money = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
@@ -1571,9 +1609,9 @@ function load(){
   const s=JSON.parse(localStorage.getItem('kudaBabkiState'));
   if(s&&typeof s==='object')state={...defaults,...s};
  } catch(e){}
- if(!Array.isArray(state.allocations)||state.allocations.length===0)state.allocations=structuredClone(defaults.allocations);
+ if(!Array.isArray(state.allocations)||state.allocations.length===0)state.allocations=clone(defaults.allocations);
  state.allocations=state.allocations.filter(a=>a&&typeof a==='object'&&a.id).map(a=>({...a,name:String(a.name||'Новая категория'),pct:Math.max(0,Math.min(100,Number(a.pct)||0)),color:a.color||palette[0]}));
- if(!state.allocations.length)state.allocations=structuredClone(defaults.allocations);
+ if(!state.allocations.length)state.allocations=clone(defaults.allocations);
  try { history=JSON.parse(localStorage.getItem('kudaBabkiHistory')||'[]'); if(!Array.isArray(history))history=[]; } catch(e){history=[]}
  ['salary','credit','mortgage','other'].forEach(k=>$(k).value=state[k] ?? defaults[k]);
  render();
@@ -1612,26 +1650,44 @@ $('allocations').addEventListener('click',e=>{
  if(deleteId){if(state.allocations.length<=1){alert('Нельзя удалить последнюю категорию.');return;}state.allocations=state.allocations.filter(x=>x.id!==deleteId);persist();render();}
 });
 $('addCategoryBtn').addEventListener('click',()=>{
- if(!Array.isArray(state.allocations))state.allocations=structuredClone(defaults.allocations);
+ if(!Array.isArray(state.allocations))state.allocations=clone(defaults.allocations);
  state.allocations.push({id:'custom-'+Date.now(),name:'Новая категория',pct:0,color:palette[state.allocations.length%palette.length]});
  persist();render();
 });
-['salary','credit','mortgage','other'].forEach(k=>$(k).addEventListener('input',render));
+let persistTimer=null;
+function schedulePersist(){clearTimeout(persistTimer);persistTimer=setTimeout(()=>{try{persist();}catch(error){console.warn('ODDMONEY: не удалось сохранить черновик',error);}},180);}
+['salary','credit','mortgage','other'].forEach(k=>$(k).addEventListener('input',()=>{render();schedulePersist();}));
+['salary','credit','mortgage','other'].forEach(k=>$(k).addEventListener('change',()=>{render();persist();}));
+window.addEventListener('pagehide',()=>{try{persist();persistAdvance();}catch(error){console.warn('ODDMONEY: ошибка финального сохранения',error);}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{persist();persistAdvance();}catch(error){console.warn('ODDMONEY: ошибка сохранения при сворачивании',error);}}});
 $('saveBtn').addEventListener('click',()=>{
  const rem=remaining(); if(rem<0||state.allocations.reduce((s,a)=>s+a.pct,0)!==100)return;
  const record={date:new Date().toLocaleDateString('ru-RU'),salary:num('salary'),fixed:num('credit')+num('mortgage')+num('other'),remaining:rem,items:state.allocations.map(a=>({name:a.name,pct:a.pct,amount:Math.round(rem*a.pct/100)}))};
- history.unshift(record);history=history.slice(0,100);persist();renderHistory();
+ history.unshift(record);history=history.slice(0,100);expandedSalaryHistory=null;persist();renderHistory();
  $('saveBtn').textContent='Сохранено ✓';setTimeout(()=>$('saveBtn').textContent='Сохранить распределение',1300);
 });
+let expandedSalaryHistory = null;
 function renderHistory(){
  renderStats();
- if(!history.length){$('historyList').className='history-empty';$('historyList').textContent='Пока нет сохранённых распределений.';return}
- $('historyList').className='';
- $('historyList').innerHTML=history.slice(0,8).map((h,i)=>`<div class="history-row"><div><b>${h.date}</b><br><span>Основной доход ${money(h.salary)}</span></div><div><b>${money(h.remaining)}</b><br><span>к распределению</span></div><button class="ghost" data-remove="${i}" aria-label="Удалить запись от ${h.date}" title="Удалить запись">×</button></div>`).join('');
+ const el=$('historyList');
+ if(!history.length){el.className='history-empty';el.textContent='Пока нет сохранённых распределений.';return;}
+ el.className='history-list';
+ el.innerHTML=history.map((h,i)=>{
+  const date=escapeHtml(h.date||'Без даты');
+  const items=Array.isArray(h.items)?h.items:[];
+  const breakdown=items.length?items.map(item=>`<div class="history-breakdown-row"><span>${escapeHtml(item.name||'Категория')}</span><span>${Number(item.pct)||0}%</span><b>${money(item.amount)}</b></div>`).join(''):'<div class="history-breakdown-empty">Подробная разбивка для этой старой записи отсутствует.</div>';
+  const open=expandedSalaryHistory===i;
+  return `<article class="history-entry"><div class="history-row"><button type="button" class="history-open" data-toggle-history="${i}" aria-expanded="${open}"><span><b>${date}</b><small>Основной доход ${money(h.salary)}</small></span><span><b>${money(h.remaining)}</b><small>К распределению</small></span><span class="history-chevron" aria-hidden="true">⌄</span></button><button class="ghost history-delete" data-remove="${i}" aria-label="Удалить запись от ${date}" title="Удалить запись">×</button></div><div class="history-breakdown${open?' is-open':''}"><div class="history-breakdown-inner">${breakdown}<div class="history-breakdown-total"><span>Итого распределено</span><b>${money(items.reduce((sum,item)=>sum+(Number(item.amount)||0),0))}</b></div></div></div></article>`;
+ }).join('');
 }
-$('historyList').addEventListener('click',e=>{const i=e.target.dataset.remove;if(i!==undefined){const record=history[Number(i)];if(!record||!confirm('Удалить сохранённое распределение от '+record.date+'?'))return;history.splice(Number(i),1);persist();renderHistory()}});
+$('historyList').addEventListener('click',e=>{
+ const toggle=e.target.closest('[data-toggle-history]');
+ if(toggle){const index=Number(toggle.dataset.toggleHistory);expandedSalaryHistory=expandedSalaryHistory===index?null:index;renderHistory();return;}
+ const remove=e.target.closest('[data-remove]');
+ if(remove){const i=Number(remove.dataset.remove),record=history[i];if(!record||!confirm('Удалить сохранённое распределение от '+(record.date||'без даты')+'?'))return;history.splice(i,1);expandedSalaryHistory=null;persist();renderHistory();}
+});
 $('clearHistory').addEventListener('click',()=>{if(confirm('Удалить всю историю распределений?')){history=[];persist();renderHistory()}});
-$('resetBtn').addEventListener('click',()=>{if(confirm('Сбросить суммы и проценты к исходным значениям?')){state=structuredClone(defaults);['salary','credit','mortgage','other'].forEach(k=>$(k).value=state[k]);persist();render()}});
+$('resetBtn').addEventListener('click',()=>{if(confirm('Сбросить суммы и проценты к исходным значениям?')){state=clone(defaults);['salary','credit','mortgage','other'].forEach(k=>$(k).value=state[k]);persist();render()}});
 $('copyBtn').addEventListener('click',async()=>{
  const rem=remaining();const lines=['Куда бабки? — план распределения',`Основной доход: ${money(num('salary'))}`,`Обязательные платежи: ${money(num('credit')+num('mortgage')+num('other'))}`,`Остаток: ${money(rem)}`,'',...state.allocations.map(a=>`${a.name}: ${money(Math.max(0,rem)*a.pct/100)} (${a.pct}%)`)];
  const text=lines.join('\n');
@@ -1649,7 +1705,7 @@ const advanceDefaults = [
  {id:'home',name:'Жильё и счета',pct:20,color:'#91b7ff'},
  {id:'reserve',name:'Резерв',pct:15,color:'#c6a2ff'}
 ];
-let advanceAllocations = structuredClone(advanceDefaults);
+let advanceAllocations = clone(advanceDefaults);
 let advanceHistory = [];
 function setView(which){
  const isAdvance=which==='advance';
@@ -1680,7 +1736,9 @@ function renderAdvance(){
  $('saveAdvanceBtn').style.opacity=valid?'1':'.45';
  renderAdvanceHistory();
 }
-$('advanceAmount').addEventListener('input',renderAdvance);
+let advancePersistTimer=null;
+$('advanceAmount').addEventListener('input',()=>{renderAdvance();clearTimeout(advancePersistTimer);advancePersistTimer=setTimeout(()=>{try{localStorage.setItem('kudaBabkiAdvanceAmount',$('advanceAmount').value);}catch(error){console.warn('ODDMONEY: не удалось сохранить сумму дополнительного дохода',error);}},180);});
+$('advanceAmount').addEventListener('change',()=>{try{localStorage.setItem('kudaBabkiAdvanceAmount',$('advanceAmount').value);}catch(error){console.warn(error);}});
 $('advanceAllocations').addEventListener('change',e=>{
  const id=e.target.dataset.advancePct;
  if(id){const a=advanceAllocations.find(x=>x.id===id);if(a){a.pct=Math.max(0,Math.min(100,Number(e.target.value)||0));renderAdvance();persistAdvance();}return;}
@@ -1700,7 +1758,7 @@ function persistAdvance(){
  localStorage.setItem('kudaBabkiAdvanceAmount',$('advanceAmount').value);
 }
 function loadAdvance(){
- try{const saved=JSON.parse(localStorage.getItem('kudaBabkiAdvanceAllocations')||'null');if(Array.isArray(saved)&&saved.length>0)advanceAllocations=saved;}catch(e){} if(!Array.isArray(advanceAllocations)||!advanceAllocations.length)advanceAllocations=structuredClone(advanceDefaults);
+ try{const saved=JSON.parse(localStorage.getItem('kudaBabkiAdvanceAllocations')||'null');if(Array.isArray(saved)&&saved.length>0)advanceAllocations=saved;}catch(e){} if(!Array.isArray(advanceAllocations)||!advanceAllocations.length)advanceAllocations=clone(advanceDefaults);
  try{advanceHistory=JSON.parse(localStorage.getItem('kudaBabkiAdvanceHistory')||'[]');if(!Array.isArray(advanceHistory))advanceHistory=[];}catch(e){advanceHistory=[];}
  $('advanceAmount').value=localStorage.getItem('kudaBabkiAdvanceAmount')||'25000';
  renderAdvance();
@@ -1709,21 +1767,29 @@ $('saveAdvanceBtn').addEventListener('click',()=>{
  if(advanceAllocations.reduce((s,a)=>s+a.pct,0)!==100)return;
  const amount=Math.max(0,Number($('advanceAmount').value)||0);
  advanceHistory.unshift({date:new Date().toLocaleDateString('ru-RU'),amount,items:advanceAllocations.map(a=>({name:a.name,pct:a.pct,amount:Math.round(amount*a.pct/100)}))});
- advanceHistory=advanceHistory.slice(0,100);persistAdvance();renderAdvanceHistory();
+ advanceHistory=advanceHistory.slice(0,100);expandedAdvanceHistory=null;persistAdvance();renderAdvanceHistory();
  $('saveAdvanceBtn').textContent='Сохранено ✓';setTimeout(()=>$('saveAdvanceBtn').textContent='Сохранить доход',1300);
 });
 $('resetAdvanceBtn').addEventListener('click',()=>{
- if(confirm('Вернуть категории аванса к стартовым настройкам?')){advanceAllocations=structuredClone(advanceDefaults);persistAdvance();renderAdvance();}
+ if(confirm('Вернуть категории аванса к стартовым настройкам?')){advanceAllocations=clone(advanceDefaults);persistAdvance();renderAdvance();}
 });
+let expandedAdvanceHistory = null;
 function renderAdvanceHistory(){
  renderStats();
  const el=$('advanceHistoryList');
  if(!advanceHistory.length){el.className='history-empty';el.textContent='Пока нет сохранённых записей дополнительного дохода.';return;}
- el.className='';
- el.innerHTML=advanceHistory.slice(0,8).map((h,i)=>`<div class="history-row"><div><b>${h.date}</b><br><span>Дополнительный доход ${money(h.amount)}</span></div><div><b>${money(h.amount)}</b><br><span>распределено</span></div><button class="ghost" data-remove-advance="${i}" style="padding:5px 8px">×</button></div>`).join('');
+ el.className='history-list';
+ el.innerHTML=advanceHistory.map((h,i)=>{
+  const date=escapeHtml(h.date||'Без даты'),items=Array.isArray(h.items)?h.items:[],open=expandedAdvanceHistory===i;
+  const breakdown=items.length?items.map(item=>`<div class="history-breakdown-row"><span>${escapeHtml(item.name||'Категория')}</span><span>${Number(item.pct)||0}%</span><b>${money(item.amount)}</b></div>`).join(''):'<div class="history-breakdown-empty">Подробная разбивка для этой записи отсутствует.</div>';
+  return `<article class="history-entry"><div class="history-row"><button type="button" class="history-open" data-toggle-advance-history="${i}" aria-expanded="${open}"><span><b>${date}</b><small>Дополнительный доход ${money(h.amount)}</small></span><span><b>${money(h.amount)}</b><small>Распределено</small></span><span class="history-chevron" aria-hidden="true">⌄</span></button><button class="ghost history-delete" data-remove-advance="${i}" aria-label="Удалить запись от ${date}">×</button></div><div class="history-breakdown${open?' is-open':''}"><div class="history-breakdown-inner">${breakdown}<div class="history-breakdown-total"><span>Итого распределено</span><b>${money(items.reduce((sum,item)=>sum+(Number(item.amount)||0),0))}</b></div></div></div></article>`;
+ }).join('');
 }
 $('advanceHistoryList').addEventListener('click',e=>{
- const i=e.target.dataset.removeAdvance;if(i!==undefined){advanceHistory.splice(Number(i),1);persistAdvance();renderAdvanceHistory();}
+ const toggle=e.target.closest('[data-toggle-advance-history]');
+ if(toggle){const index=Number(toggle.dataset.toggleAdvanceHistory);expandedAdvanceHistory=expandedAdvanceHistory===index?null:index;renderAdvanceHistory();return;}
+ const remove=e.target.closest('[data-remove-advance]');
+ if(remove){const index=Number(remove.dataset.removeAdvance);if(!advanceHistory[index])return;advanceHistory.splice(index,1);expandedAdvanceHistory=null;persistAdvance();renderAdvanceHistory();}
 });
 $('clearAdvanceHistory').addEventListener('click',()=>{
  if(confirm('Удалить всю историю авансов?')){advanceHistory=[];persistAdvance();renderAdvanceHistory();}
@@ -1734,10 +1800,13 @@ $('copyAdvanceBtn').addEventListener('click',async()=>{
  const txt=lines.join('\n');
  try{await navigator.clipboard.writeText(txt);$('copyAdvanceBtn').textContent='Скопировано ✓';setTimeout(()=>$('copyAdvanceBtn').textContent='Скопировать план дохода',1300)}catch(e){prompt('Скопируй план:',txt)}
 });
-load();
-loadAdvance();
-renderGoal();
-renderStats();
+try{
+ load();loadAdvance();renderGoal();renderStats();
+}catch(error){
+ console.error('ODDMONEY: ошибка запуска интерфейса',error);
+ const notice=document.createElement('div');notice.className='startup-error';notice.setAttribute('role','alert');notice.textContent='Не удалось полностью загрузить интерфейс. Данные не удалены. Перезагрузи приложение; если ошибка повторится, экспортируй резервную копию и обратись в поддержку.';
+ document.querySelector('.wrap')?.prepend(notice);
+}
 
 /* Animated swipe-to-delete for category rows */
 function enableCategorySwipe(containerId, mode){
@@ -1803,8 +1872,8 @@ var openPercentWheel = null;
 function percentWheel(id,value,mode,name){
  const p=Math.max(0,Math.min(100,Number(value)||0));
  const key=mode+':'+id;
- const rows=Array.from({length:101},(_,n)=>`<div class="wheel-row${n===p?' wheel-current':''}" data-wheel-value="${n}"><strong>${n}</strong><span>%</span></div>`).join('');
  const open=openPercentWheel===key;
+ const rows=open?Array.from({length:101},(_,n)=>`<div class="wheel-row${n===p?' wheel-current':''}" data-wheel-value="${n}"><strong>${n}</strong><span>%</span></div>`).join(''):'';
  return `<div class="pct-control" data-percent-key="${key}">
    <button type="button" class="pct-display" data-percent-toggle="${key}" aria-expanded="${open}" aria-label="Изменить процент ${escapeHtml(name)}">${p}<span>%</span><span class="pct-caret">⌃</span></button>
    <div class="pct-wheel-popover${open?' is-open':''}">
