@@ -1418,6 +1418,13 @@ button:active{transform:scale(.975)}
  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* Follow-up fixes for the history layout and startup diagnostics */
+#salaryView .history-entry .history-row,#advanceView .history-entry .history-row{grid-template-columns:minmax(0,1fr) 30px;gap:6px;padding:0}
+.startup-error{margin:0 0 16px;padding:13px 15px;border:1px solid #d88a55;border-radius:12px;background:#d88a5518;color:var(--text);font-size:13px;line-height:1.5}
+.view:not([hidden]){animation:view-enter .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes view-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+
 </style>
 </head>
 <body>
@@ -1550,6 +1557,19 @@ function renderDonut(donutId,legendId,items){
  legend.innerHTML=items.slice(0,7).map((item,i)=>`<div class="legend-row"><i class="legend-swatch" style="background:${item.color||palette[i%palette.length]}"></i><span>${escapeHtml(item.name)}</span><b>${Math.round(Number(item.pct)||0)}%</b></div>`).join('');
 }
 function escapeHtml(value){return String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function normalizeCategories(value,fallback){
+ if(!Array.isArray(value))return clone(fallback);
+ const seen=new Set();
+ const normalized=value.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).map((item,index)=>{
+  const id=String(item.id||'');
+  if(!/^[a-zA-Z0-9_-]{1,64}$/.test(id)||seen.has(id))return null;
+  seen.add(id);
+  const rawPct=Number(item.pct),pct=Number.isFinite(rawPct)?Math.max(0,Math.min(100,rawPct)):0;
+  const rawColor=String(item.color||'');
+  return {id,name:String(item.name||'Новая категория').slice(0,40),pct,color:/^#[0-9a-f]{6}$/i.test(rawColor)?rawColor:(fallback[index%fallback.length]?.color||palette[0])};
+ }).filter(Boolean);
+ return normalized.length?normalized:clone(fallback);
+}
 function balancePercents(items){
  if(!items.length)return;
  const each=Math.floor(100/items.length),remainder=100-each*items.length;
@@ -1609,11 +1629,10 @@ function load(){
   const s=JSON.parse(localStorage.getItem('kudaBabkiState'));
   if(s&&typeof s==='object')state={...defaults,...s};
  } catch(e){}
- if(!Array.isArray(state.allocations)||state.allocations.length===0)state.allocations=clone(defaults.allocations);
- state.allocations=state.allocations.filter(a=>a&&typeof a==='object'&&a.id).map(a=>({...a,name:String(a.name||'Новая категория'),pct:Math.max(0,Math.min(100,Number(a.pct)||0)),color:a.color||palette[0]}));
- if(!state.allocations.length)state.allocations=clone(defaults.allocations);
+ state.allocations=normalizeCategories(state.allocations,defaults.allocations);
  try { history=JSON.parse(localStorage.getItem('kudaBabkiHistory')||'[]'); if(!Array.isArray(history))history=[]; } catch(e){history=[]}
- ['salary','credit','mortgage','other'].forEach(k=>$(k).value=state[k] ?? defaults[k]);
+ history=history.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100);
+ ['salary','credit','mortgage','other'].forEach(k=>{const value=Number(state[k]);state[k]=Number.isFinite(value)&&value>=0?value:defaults[k];$(k).value=state[k];});
  render();
 }
 function remaining(){return num('salary')-num('credit')-num('mortgage')-num('other')}
@@ -1758,8 +1777,9 @@ function persistAdvance(){
  localStorage.setItem('kudaBabkiAdvanceAmount',$('advanceAmount').value);
 }
 function loadAdvance(){
- try{const saved=JSON.parse(localStorage.getItem('kudaBabkiAdvanceAllocations')||'null');if(Array.isArray(saved)&&saved.length>0)advanceAllocations=saved;}catch(e){} if(!Array.isArray(advanceAllocations)||!advanceAllocations.length)advanceAllocations=clone(advanceDefaults);
+ try{const saved=JSON.parse(localStorage.getItem('kudaBabkiAdvanceAllocations')||'null');if(Array.isArray(saved)&&saved.length>0)advanceAllocations=saved;}catch(e){} advanceAllocations=normalizeCategories(advanceAllocations,advanceDefaults);
  try{advanceHistory=JSON.parse(localStorage.getItem('kudaBabkiAdvanceHistory')||'[]');if(!Array.isArray(advanceHistory))advanceHistory=[];}catch(e){advanceHistory=[];}
+ advanceHistory=advanceHistory.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100);
  $('advanceAmount').value=localStorage.getItem('kudaBabkiAdvanceAmount')||'25000';
  renderAdvance();
 }
