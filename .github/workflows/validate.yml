@@ -31,12 +31,12 @@ jobs:
           const path = require('node:path');
           const { spawnSync } = require('node:child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)]
+          const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
             .map(match => match[1])
             .filter(source => source.trim());
           if (!scripts.length) throw new Error('No inline scripts found');
           for (const [index, source] of scripts.entries()) {
-            const file = path.join(os.tmpdir(), `oddmoney-inline-${index}.js`);
+            const file = path.join(os.tmpdir(), 'oddmoney-inline-' + index + '.js');
             fs.writeFileSync(file, source);
             const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
             if (result.status !== 0) {
@@ -44,7 +44,7 @@ jobs:
               process.exit(result.status || 1);
             }
           }
-          console.log(`Validated ${scripts.length} inline scripts.`);
+          console.log('Validated ' + scripts.length + ' inline scripts.');
           NODE
       - name: Verify offline app shell
         run: |
