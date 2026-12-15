@@ -1552,7 +1552,8 @@ const defaults = {
 let state = clone(defaults);
 let history = [];
 const $ = id => document.getElementById(id);
-const money = n => Math.round(n).toLocaleString('ru-RU') + ' ₽';
+const finiteNumber = value => {const number=Number(value);return Number.isFinite(number)?number:0;};
+const money = n => Math.round(finiteNumber(n)).toLocaleString('ru-RU') + ' ₽';
 const num = id => Math.max(0, Number($(id).value) || 0);
 const palette=['#f1c27d','#91b7ff','#8ce0b0','#c6a2ff','#ff9f80','#a9c6d8','#f49ac2','#b9d9a8'];
 function renderDonut(donutId,legendId,items){
@@ -1652,7 +1653,7 @@ function load(){
  } catch(e){}
  state.allocations=normalizeCategories(state.allocations,defaults.allocations);
  try { history=JSON.parse(localStorage.getItem('kudaBabkiHistory')||'[]'); if(!Array.isArray(history))history=[]; } catch(e){history=[]}
- history=history.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100);
+ history=history.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100).map(item=>({...item,date:String(item.date||''),salary:finiteNumber(item.salary),fixed:finiteNumber(item.fixed),remaining:finiteNumber(item.remaining),items:Array.isArray(item.items)?item.items.filter(row=>row&&typeof row==='object'&&!Array.isArray(row)).map(row=>({name:String(row.name||'Категория'),pct:finiteNumber(row.pct),amount:finiteNumber(row.amount)})):[]}));
  ['salary','credit','mortgage','other'].forEach(k=>{const value=Number(state[k]);state[k]=Number.isFinite(value)&&value>=0?value:defaults[k];$(k).value=state[k];});
  render();
  renderHistory();
@@ -1802,7 +1803,7 @@ function persistAdvance(){
 function loadAdvance(){
  try{const saved=JSON.parse(localStorage.getItem('kudaBabkiAdvanceAllocations')||'null');if(Array.isArray(saved)&&saved.length>0)advanceAllocations=saved;}catch(e){} advanceAllocations=normalizeCategories(advanceAllocations,advanceDefaults);
  try{advanceHistory=JSON.parse(localStorage.getItem('kudaBabkiAdvanceHistory')||'[]');if(!Array.isArray(advanceHistory))advanceHistory=[];}catch(e){advanceHistory=[];}
- advanceHistory=advanceHistory.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100);
+ advanceHistory=advanceHistory.filter(item=>item&&typeof item==='object'&&!Array.isArray(item)).slice(0,100).map(item=>({...item,date:String(item.date||''),amount:finiteNumber(item.amount),items:Array.isArray(item.items)?item.items.filter(row=>row&&typeof row==='object'&&!Array.isArray(row)).map(row=>({name:String(row.name||'Категория'),pct:finiteNumber(row.pct),amount:finiteNumber(row.amount)})):[]}));
  $('advanceAmount').value=localStorage.getItem('kudaBabkiAdvanceAmount')||'25000';
  renderAdvance();
  renderAdvanceHistory();
