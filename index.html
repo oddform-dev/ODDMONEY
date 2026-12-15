@@ -1586,7 +1586,8 @@ function allocateAmounts(total,items){
  const whole=Math.max(0,Math.round(Number(total)||0));
  const rows=items.map((item,index)=>{const exact=whole*Math.max(0,Number(item.pct)||0)/100;const base=Math.floor(exact);return {index,amount:base,fraction:exact-base};});
  const pctTotal=items.reduce((sum,item)=>sum+Math.max(0,Number(item.pct)||0),0);
- let left=pctTotal===100?whole-rows.reduce((sum,row)=>sum+row.amount,0):0;
+ if(pctTotal!==100)return rows.map(row=>Math.round(whole*Math.max(0,Number(items[row.index].pct)||0)/100));
+ let left=whole-rows.reduce((sum,row)=>sum+row.amount,0);
  rows.slice().sort((a,b)=>b.fraction-a.fraction).forEach(row=>{if(left>0){rows[row.index].amount++;left--;}});
  return rows.map(row=>row.amount);
 }
@@ -1601,14 +1602,11 @@ function renderGoal(){
  const goalHint=$('goalSummaryHint');if(goalHint)goalHint.textContent=target?`${goal.name||'Цель'} · ${money(saved)} из ${money(target)} · ${pct}%`:'Отслеживай прогресс накоплений';
  $('goalStatus').textContent=goal.updated?'Сохранено '+goal.updated:'';
 }
-let goalDraftTimer=null;
-['goalName','goalTarget','goalSaved'].forEach(id=>$(id).addEventListener('input',()=>{
- clearTimeout(goalDraftTimer);
- goalDraftTimer=setTimeout(()=>{
-  try{localStorage.setItem('kudaBabkiGoal',JSON.stringify({name:$('goalName').value,target:Math.max(0,Number($('goalTarget').value)||0),saved:Math.max(0,Number($('goalSaved').value)||0)}));}
-  catch(error){console.warn('ODDMONEY: не удалось сохранить черновик цели',error);}
- },180);
-}));
+function persistGoalDraft(){
+ try{localStorage.setItem('kudaBabkiGoal',JSON.stringify({name:$('goalName').value,target:Math.max(0,Number($('goalTarget').value)||0),saved:Math.max(0,Number($('goalSaved').value)||0)}));}
+ catch(error){console.warn('ODDMONEY: не удалось сохранить черновик цели',error);}
+}
+['goalName','goalTarget','goalSaved'].forEach(id=>$(id).addEventListener('input',persistGoalDraft));
 $('saveGoalBtn').addEventListener('click',()=>{
  const target=Math.max(0,Number($('goalTarget').value)||0),saved=Math.max(0,Number($('goalSaved').value)||0);
  if(!target){alert('Укажи целевую сумму больше нуля.');return;}
@@ -1701,8 +1699,8 @@ let persistTimer=null;
 function schedulePersist(){clearTimeout(persistTimer);persistTimer=setTimeout(()=>{try{persist();}catch(error){console.warn('ODDMONEY: не удалось сохранить черновик',error);}},180);}
 ['salary','credit','mortgage','other'].forEach(k=>$(k).addEventListener('input',()=>{render();schedulePersist();}));
 ['salary','credit','mortgage','other'].forEach(k=>$(k).addEventListener('change',()=>{render();persist();}));
-window.addEventListener('pagehide',()=>{try{persist();persistAdvance();}catch(error){console.warn('ODDMONEY: ошибка финального сохранения',error);}});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{persist();persistAdvance();}catch(error){console.warn('ODDMONEY: ошибка сохранения при сворачивании',error);}}});
+window.addEventListener('pagehide',()=>{try{persist();persistAdvance();persistGoalDraft();}catch(error){console.warn('ODDMONEY: ошибка финального сохранения',error);}});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{persist();persistAdvance();persistGoalDraft();}catch(error){console.warn('ODDMONEY: ошибка сохранения при сворачивании',error);}}});
 $('saveBtn').addEventListener('click',()=>{
  const rem=remaining(); if(rem<0||state.allocations.reduce((s,a)=>s+a.pct,0)!==100)return;
  const savedAmounts=allocateAmounts(rem,state.allocations);
