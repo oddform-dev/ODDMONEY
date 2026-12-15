@@ -1582,6 +1582,14 @@ function balancePercents(items){
  const each=Math.floor(100/items.length),remainder=100-each*items.length;
  items.forEach((item,i)=>item.pct=each+(i<remainder?1:0));
 }
+function allocateAmounts(total,items){
+ const whole=Math.max(0,Math.round(Number(total)||0));
+ const rows=items.map((item,index)=>{const exact=whole*Math.max(0,Number(item.pct)||0)/100;const base=Math.floor(exact);return {index,amount:base,fraction:exact-base};});
+ const pctTotal=items.reduce((sum,item)=>sum+Math.max(0,Number(item.pct)||0),0);
+ let left=pctTotal===100?whole-rows.reduce((sum,row)=>sum+row.amount,0):0;
+ rows.slice().sort((a,b)=>b.fraction-a.fraction).forEach(row=>{if(left>0){rows[row.index].amount++;left--;}});
+ return rows.map(row=>row.amount);
+}
 $('balanceCategoriesBtn').addEventListener('click',()=>{balancePercents(state.allocations);persist();render();});
 $('balanceAdvanceCategoriesBtn').addEventListener('click',()=>{balancePercents(advanceAllocations);persistAdvance();renderAdvance();});
 function renderGoal(){
@@ -1593,6 +1601,14 @@ function renderGoal(){
  const goalHint=$('goalSummaryHint');if(goalHint)goalHint.textContent=target?`${goal.name||'Цель'} · ${money(saved)} из ${money(target)} · ${pct}%`:'Отслеживай прогресс накоплений';
  $('goalStatus').textContent=goal.updated?'Сохранено '+goal.updated:'';
 }
+let goalDraftTimer=null;
+['goalName','goalTarget','goalSaved'].forEach(id=>$(id).addEventListener('input',()=>{
+ clearTimeout(goalDraftTimer);
+ goalDraftTimer=setTimeout(()=>{
+  try{localStorage.setItem('kudaBabkiGoal',JSON.stringify({name:$('goalName').value,target:Math.max(0,Number($('goalTarget').value)||0),saved:Math.max(0,Number($('goalSaved').value)||0)}));}
+  catch(error){console.warn('ODDMONEY: не удалось сохранить черновик цели',error);}
+ },180);
+}));
 $('saveGoalBtn').addEventListener('click',()=>{
  const target=Math.max(0,Number($('goalTarget').value)||0),saved=Math.max(0,Number($('goalSaved').value)||0);
  if(!target){alert('Укажи целевую сумму больше нуля.');return;}
@@ -1654,8 +1670,9 @@ function render(){
  $('pctTotal').textContent=pct===100?'100%':Math.abs(100-pct)+'%'; $('pctTotal').style.color=pct===100?'var(--green)':'var(--red)';
  const pctLabel=$('pctTotalLabel');if(pctLabel)pctLabel.textContent=pct===100?'Распределено:':pct<100?'Осталось:':'Превышение:';
  renderDonut('salaryDonut','salaryLegend',state.allocations);
- $('allocations').innerHTML=state.allocations.map(a=>{
-  const p=Math.max(0,Number(a.pct)||0), amount=allocatable*p/100;
+ const categoryAmounts=allocateAmounts(allocatable,state.allocations);
+ $('allocations').innerHTML=state.allocations.map((a,i)=>{
+  const p=Math.max(0,Number(a.pct)||0), amount=categoryAmounts[i]??Math.round(allocatable*p/100);
   return `<div class="item"><div class="itemtop"><div class="itemname"><i class="dot" style="background:${a.color}"></i><input class="name-input" aria-label="Название категории" data-name="${a.id}" type="text" maxlength="40" value="${a.name.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"></div><div class="amount">${money(amount)}</div><button class="ghost remove-item" type="button" data-delete="${a.id}" aria-label="Удалить категорию">×</button></div><div class="subrow"><div class="bar"><div class="fill" style="width:${Math.min(100,p)}%;background:${a.color}"></div></div>${percentWheel(a.id,p,'salary',a.name)}</div></div>`
  }).join('');
  const valid=rem>=0 && pct===100;
@@ -1688,7 +1705,8 @@ window.addEventListener('pagehide',()=>{try{persist();persistAdvance();}catch(er
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){try{persist();persistAdvance();}catch(error){console.warn('ODDMONEY: ошибка сохранения при сворачивании',error);}}});
 $('saveBtn').addEventListener('click',()=>{
  const rem=remaining(); if(rem<0||state.allocations.reduce((s,a)=>s+a.pct,0)!==100)return;
- const record={date:new Date().toLocaleDateString('ru-RU'),salary:num('salary'),fixed:num('credit')+num('mortgage')+num('other'),remaining:rem,items:state.allocations.map(a=>({name:a.name,pct:a.pct,amount:Math.round(rem*a.pct/100)}))};
+ const savedAmounts=allocateAmounts(rem,state.allocations);
+ const record={date:new Date().toLocaleDateString('ru-RU'),salary:num('salary'),fixed:num('credit')+num('mortgage')+num('other'),remaining:rem,items:state.allocations.map((a,i)=>({name:a.name,pct:a.pct,amount:savedAmounts[i]}))};
  history.unshift(record);history=history.slice(0,100);expandedSalaryHistory=null;persist();renderHistory();
  $('saveBtn').textContent='Сохранено ✓';setTimeout(()=>$('saveBtn').textContent='Сохранить распределение',1300);
 });
@@ -1715,7 +1733,7 @@ $('historyList').addEventListener('click',e=>{
 $('clearHistory').addEventListener('click',()=>{if(confirm('Удалить всю историю распределений?')){history=[];persist();renderHistory()}});
 $('resetBtn').addEventListener('click',()=>{if(confirm('Сбросить суммы и проценты к исходным значениям?')){state=clone(defaults);['salary','credit','mortgage','other'].forEach(k=>$(k).value=state[k]);persist();render()}});
 $('copyBtn').addEventListener('click',async()=>{
- const rem=remaining();const lines=['Куда бабки? — план распределения',`Основной доход: ${money(num('salary'))}`,`Обязательные платежи: ${money(num('credit')+num('mortgage')+num('other'))}`,`Остаток: ${money(rem)}`,'',...state.allocations.map(a=>`${a.name}: ${money(Math.max(0,rem)*a.pct/100)} (${a.pct}%)`)];
+ const rem=remaining();const lines=['Куда бабки? — план распределения',`Основной доход: ${money(num('salary'))}`,`Обязательные платежи: ${money(num('credit')+num('mortgage')+num('other'))}`,`Остаток: ${money(rem)}`,'',...state.allocations.map((a,i)=>`${a.name}: ${money(allocateAmounts(Math.max(0,rem),state.allocations)[i])} (${a.pct}%)`)];
  const text=lines.join('\n');
  try{await navigator.clipboard.writeText(text);$('copyBtn').textContent='Скопировано ✓';setTimeout(()=>$('copyBtn').textContent='Скопировать план',1300)}catch(e){prompt('Скопируй план:',text)}
 });
@@ -1745,14 +1763,15 @@ $('advanceTab').addEventListener('click',()=>setView('advance'));
 function renderAdvance(){
  const amount=Math.max(0,Number($('advanceAmount').value)||0);
  renderDonut('advanceDonut','advanceLegend',advanceAllocations);
+ const advanceCategoryAmounts=allocateAmounts(amount,advanceAllocations);
  $('advanceRemaining').textContent=money(amount);
  const pct=advanceAllocations.reduce((s,a)=>s+Math.max(0,Number(a.pct)||0),0);
  $('advancePctTotal').textContent=pct===100?'100%':Math.abs(100-pct)+'%';
  $('advancePctTotal').style.color=pct===100?'var(--green)':'var(--red)';
  const advancePctLabel=$('advancePctTotalLabel');if(advancePctLabel)advancePctLabel.textContent=pct===100?'Распределено:':pct<100?'Осталось:':'Превышение:';
- $('advanceAllocations').innerHTML=advanceAllocations.map(a=>{
+ $('advanceAllocations').innerHTML=advanceAllocations.map((a,i)=>{
    const p=Math.max(0,Number(a.pct)||0);
-   return `<div class="item"><div class="itemtop"><div class="itemname"><i class="dot" style="background:${a.color}"></i><input class="name-input" aria-label="Название категории аванса" data-advance-name="${a.id}" type="text" maxlength="40" value="${a.name.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"></div><div class="amount">${money(amount*p/100)}</div><button class="ghost remove-item" type="button" data-delete-advance="${a.id}" aria-label="Удалить категорию">×</button></div><div class="subrow"><div class="bar"><div class="fill" style="width:${Math.min(100,p)}%;background:${a.color}"></div></div>${percentWheel(a.id,p,'advance',a.name)}</div></div>`;
+   return `<div class="item"><div class="itemtop"><div class="itemname"><i class="dot" style="background:${a.color}"></i><input class="name-input" aria-label="Название категории аванса" data-advance-name="${a.id}" type="text" maxlength="40" value="${a.name.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}"></div><div class="amount">${money(advanceCategoryAmounts[i]??Math.round(amount*p/100))}</div><button class="ghost remove-item" type="button" data-delete-advance="${a.id}" aria-label="Удалить категорию">×</button></div><div class="subrow"><div class="bar"><div class="fill" style="width:${Math.min(100,p)}%;background:${a.color}"></div></div>${percentWheel(a.id,p,'advance',a.name)}</div></div>`;
  }).join('');
  $('advanceUnallocated').textContent=money(amount*Math.max(0,100-pct)/100);
  const valid=pct===100;
@@ -1793,7 +1812,8 @@ function loadAdvance(){
 $('saveAdvanceBtn').addEventListener('click',()=>{
  if(advanceAllocations.reduce((s,a)=>s+a.pct,0)!==100)return;
  const amount=Math.max(0,Number($('advanceAmount').value)||0);
- advanceHistory.unshift({date:new Date().toLocaleDateString('ru-RU'),amount,items:advanceAllocations.map(a=>({name:a.name,pct:a.pct,amount:Math.round(amount*a.pct/100)}))});
+ const savedAmounts=allocateAmounts(amount,advanceAllocations);
+ advanceHistory.unshift({date:new Date().toLocaleDateString('ru-RU'),amount,items:advanceAllocations.map((a,i)=>({name:a.name,pct:a.pct,amount:savedAmounts[i]}))});
  advanceHistory=advanceHistory.slice(0,100);expandedAdvanceHistory=null;persistAdvance();renderAdvanceHistory();
  $('saveAdvanceBtn').textContent='Сохранено ✓';setTimeout(()=>$('saveAdvanceBtn').textContent='Сохранить доход',1300);
 });
@@ -1823,7 +1843,7 @@ $('clearAdvanceHistory').addEventListener('click',()=>{
 });
 $('copyAdvanceBtn').addEventListener('click',async()=>{
  const amount=Math.max(0,Number($('advanceAmount').value)||0);
- const lines=['ODDMONEY — распределение дополнительного дохода',`Дополнительный доход: ${money(amount)}`,'',...advanceAllocations.map(a=>`${a.name}: ${money(amount*a.pct/100)} (${a.pct}%)`)];
+ const lines=['ODDMONEY — распределение дополнительного дохода',`Дополнительный доход: ${money(amount)}`,'',...advanceAllocations.map((a,i)=>`${a.name}: ${money(allocateAmounts(amount,advanceAllocations)[i])} (${a.pct}%)`)];
  const txt=lines.join('\n');
  try{await navigator.clipboard.writeText(txt);$('copyAdvanceBtn').textContent='Скопировано ✓';setTimeout(()=>$('copyAdvanceBtn').textContent='Скопировать план дохода',1300)}catch(e){prompt('Скопируй план:',txt)}
 });
