@@ -8,7 +8,7 @@ on:
   pull_request:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   syntax:
@@ -17,6 +17,30 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Generate PNG app icons from SVG source
+        run: |
+          python -m pip install --disable-pip-version-check cairosvg
+          python <<'PY'
+          import cairosvg
+          for size, name in [
+              (192, "icons/icon-192.png"),
+              (512, "icons/icon-512.png"),
+              (512, "icons/icon-maskable-512.png"),
+          ]:
+              cairosvg.svg2png(
+                  url="icons/icon.svg",
+                  write_to=name,
+                  output_width=size,
+                  output_height=size,
+              )
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add icons/icon-192.png icons/icon-512.png icons/icon-maskable-512.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate app icon PNG assets"
+            git push
+          fi
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -31,7 +55,7 @@ jobs:
           const path = require('node:path');
           const { spawnSync } = require('node:child_process');
           const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
+          const scripts = [...html.matchAll(/<script[^>]*>([\\s\\S]*?)<\\/script>/gi)]
             .map(match => match[1])
             .filter(source => source.trim());
           if (!scripts.length) throw new Error('No inline scripts found');
@@ -50,6 +74,7 @@ jobs:
         run: |
           test -f index.html
           test -f manifest.webmanifest
+          test -f icons/icon.svg
           test -f icons/icon-192.png
           test -f icons/icon-512.png
-          grep -q "oddmoney-v53" sw.js
+          grep -q "oddmoney-v54" sw.js
