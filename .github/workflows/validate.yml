@@ -1,80 +1,24 @@
 name: ODDMONEY validation
-
-on:
-  push:
-    branches:
-      - main
-      - feature/**
-  pull_request:
-
+on: [push, pull_request]
 permissions:
-  contents: write
-
+  contents: read
 jobs:
-  syntax:
-    name: JavaScript syntax and app-shell checks
+  test:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Generate PNG app icons from SVG source
-        run: |
-          python -m pip install --disable-pip-version-check cairosvg
-          python <<'PY'
-          import cairosvg
-          for size, name in [
-              (192, "icons/icon-192.png"),
-              (512, "icons/icon-512.png"),
-              (512, "icons/icon-maskable-512.png"),
-          ]:
-              cairosvg.svg2png(
-                  url="icons/icon.svg",
-                  write_to=name,
-                  output_width=size,
-                  output_height=size,
-              )
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add icons/icon-192.png icons/icon-512.png icons/icon-maskable-512.png
-          if ! git diff --cached --quiet; then
-            git commit -m "Generate app icon PNG assets"
-            git push
-          fi
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Check service worker syntax
-        run: node --check sw.js
-      - name: Check every inline script
+      - name: Validate scripts and budget calculations
         run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const os = require('node:os');
-          const path = require('node:path');
-          const { spawnSync } = require('node:child_process');
-          const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)]
-            .map(match => match[1])
-            .filter(source => source.trim());
-          if (!scripts.length) throw new Error('No inline scripts found');
-          for (const [index, source] of scripts.entries()) {
-            const file = path.join(os.tmpdir(), 'oddmoney-inline-' + index + '.js');
-            fs.writeFileSync(file, source);
-            const result = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
-            if (result.status !== 0) {
-              process.stderr.write(result.stderr || result.stdout);
-              process.exit(result.status || 1);
-            }
-          }
-          console.log('Validated ' + scripts.length + ' inline scripts.');
-          NODE
-      - name: Verify offline app shell
+          node --check app.js
+          node --check sw.js
+          node --test tests.cjs
+      - name: Check offline resources
         run: |
-          test -f index.html
-          test -f manifest.webmanifest
-          test -f icons/icon.svg
-          test -f icons/icon-192.png
-          test -f icons/icon-512.png
-          grep -q "oddmoney-v54" sw.js
+          for file in index.html manifest.webmanifest budget.js app.js icons/icon.svg icons/icon-192.png icons/icon-512.png icons/icon-maskable-512.png
+          do
+            test -s "$file"
+            grep -Fq "./$file" sw.js
+          done
