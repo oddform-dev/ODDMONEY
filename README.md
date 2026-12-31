@@ -1,63 +1,67 @@
 # ODDMONEY 💸
 
+**English** · [Русский](README.ru.md)
+
 <p align="center">
-  <strong>Личный бюджет. Без таблиц, регистрации и банковских подключений.</strong><br>
-  Распределяй основной и дополнительный доход, учитывай обязательные платежи и двигайся к финансовым целям.
+  <img src="icons/icon-192.png" width="96" alt="ODDMONEY app icon"><br>
+  <strong>Personal budgeting without spreadsheets, accounts or bank connections.</strong><br>
+  Give every incoming payment a plan.
 </p>
 
 <p align="center">
-  <a href="https://oddform-dev.github.io/ODDMONEY/"><strong>🚀 Открыть ODDMONEY</strong></a>
-  &nbsp;·&nbsp;
-  <a href="https://github.com/oddform-dev/ODDMONEY/issues">Сообщить об ошибке</a>
+  <a href="https://oddform-dev.github.io/ODDMONEY/"><strong>🚀 Open ODDMONEY</strong></a> ·
+  <a href="https://github.com/oddform-dev/ODDMONEY/issues">Feedback and issues</a>
 </p>
 
-<p align="center">
-  <img alt="PWA" src="https://img.shields.io/badge/PWA-устанавливается-cc68e8?style=for-the-badge">
-  <img alt="Vanilla JavaScript" src="https://img.shields.io/badge/JavaScript-без_фреймворков-25242c?style=for-the-badge">
-  <img alt="Локальное хранение" src="https://img.shields.io/badge/данные-локально-9b82ef?style=for-the-badge">
-</p>
+![PWA](https://img.shields.io/badge/PWA-installable-cc68e8?style=flat-square) ![JavaScript](https://img.shields.io/badge/JavaScript-vanilla-25242c?style=flat-square) ![Storage](https://img.shields.io/badge/storage-local-9b82ef?style=flat-square)
 
----
+## Overview
 
-## Что такое ODDMONEY?
+ODDMONEY is a lightweight personal and household budgeting application. It helps people allocate primary and additional income, account for mandatory payments, organize money into custom categories and track savings goals without linking bank accounts.
 
-**ODDMONEY** — лёгкое веб-приложение для планирования личного или семейного бюджета. Введи основной или дополнительный доход, учти обязательные платежи и распредели сумму по собственным категориям. Приложение показывает структуру бюджета, сохраняет историю распределений и помогает следить за накоплениями.
+## Features
 
-- **Без аккаунта:** регистрация и банковские подключения не нужны.
-- **Локально:** настройки и история хранятся в браузере на устройстве.
-- **Устанавливается:** работает как PWA на компьютере и смартфоне.
-- **Офлайн:** после первой загрузки может открываться без подключения к интернету.
+- Separate budgeting flows for primary and additional income.
+- Mandatory payments, due dates and recurring payments for primary income.
+- Custom categories, percentage-based allocation, equal distribution and reusable templates.
+- Budget visualization, validation, draft autosave, editable distribution history and statistics.
+- Savings goal tracking based on actual amounts set aside.
+- JSON backup and restore, including legacy kuda-babki v1 and ODDMONEY v2 backups.
+- CSV history import and export, with duplicate detection on import.
+- Light and dark themes, responsive layout and offline support after initial loading.
 
-## Работа с бюджетом
+## Project status and roadmap
 
-1. Выбери основной или дополнительный доход, введи сумму и дату. Для основного дохода можно настроить обязательные платежи, сроки и повторы.
-2. Нажми на строку категории для изменения названия и доли. Кнопка «Поровну» делит сам остаток. Шаблоны сохраняют настройки категорий.
-3. Сохрани распределение в историю. Для нового поступления нажми «Ещё выплата». Для исправления открой запись в истории и нажми «Изменить».
-4. В разделе цели укажи фактически отложенную сумму. Сохранение плана само по себе её не увеличивает.
+ODDMONEY is under active development. The current version is an installable progressive web app (PWA) with a Russian-language interface. The latest functional update, dated December 30, 2026, introduced improved data recovery, templates, history editing and offline cache v55.
 
-## Перенос на другой телефон
+A dedicated mobile application is planned for the future. Release dates and target platforms have not yet been announced. The existing PWA is the currently available product.
 
-Открой «Резервная копия и импорт» и сохрани JSON. Перенеси его на новое устройство, выбери файл в том же разделе, сверь сводку и подтверди импорт. JSON заменяет текущий бюджет. До замены можно скачать прежнюю копию. Сохраняй исходный файл до проверки данных после перезапуска.
+## Getting started
 
-Поддерживаются прежние копии kuda-babki версии 1 и новые ODDMONEY версии 2. При первом запуске после обновления прежние ключи читаются без удаления. Открывай приложение в том же браузере или установленной PWA. Перед обновлением закрой старые вкладки.
+1. Select primary or additional income, enter the amount and date, and configure mandatory payments when applicable.
+2. Edit category names and allocation percentages. Use equal distribution or save reusable category templates.
+3. Save the allocation to history. Start a new payment or edit an existing entry when needed.
+4. Record the amount actually saved in the savings goal section. Saving a budget plan does not automatically increase savings.
 
-CSV истории добавляет записи и пропускает совпадения. Старые CSV содержат только основной доход. Отдельный CSV категорий служит для анализа. Для переноса настроек и цели нужен JSON.
+### Install the PWA
 
-### Установка на устройство
+- **Desktop:** use the installation option in a compatible browser.
+- **iPhone / iPad:** open in Safari, select Share, then Add to Home Screen.
+- **Android:** choose Install app or Add to Home Screen in a compatible browser.
 
-- **Компьютер:** открой сайт в поддерживаемом браузере и нажми значок установки в адресной строке, если он доступен.
-- **iPhone / iPad:** открой сайт в Safari → «Поделиться» → «На экран Домой».
-- **Android:** открой сайт и выбери «Установить приложение» или «Добавить на главный экран».
+## Privacy and data portability
 
-## Приватность и хранение данных
+ODDMONEY does not connect to banks or send budget data to its own server. Settings, calculations and history are stored locally in the browser.
 
-ODDMONEY не подключается к банкам и не отправляет ваши бюджетные данные на собственный сервер. Расчёты, настройки и история хранятся в локальном хранилище браузера на текущем устройстве.
+Data is not automatically synchronized across devices. Clearing browser or site data can remove saved information.
 
-**Важно:** данные не синхронизируются автоматически между устройствами. Очистка данных сайта или браузера может удалить сохранённую историю. Для переноса данных или дополнительной страховки используй раздел резервного копирования и экспорт в JSON.
+To migrate to another device, export a JSON backup, import it on the new device, review the summary and confirm. JSON import replaces the current budget; keep a copy of existing data and retain the original backup until the restored data has been verified after restarting the app.
 
-## Запуск локально
+Legacy storage keys are read without deletion during migration. Use the same browser or installed PWA when updating, and close old tabs before upgrading. CSV history import adds records and skips duplicates; legacy CSV files contain primary income only. Category CSV files are intended for analysis. Use JSON for a full backup including settings and the savings goal.
 
-Это статическое приложение на HTML, CSS и JavaScript. Сборка и установка зависимостей не требуются.
+## Development
+
+The application is built with HTML, CSS and vanilla JavaScript. No dependency installation or build step is required.
 
 ```bash
 git clone https://github.com/oddform-dev/ODDMONEY.git
@@ -65,30 +69,41 @@ cd ODDMONEY
 python -m http.server 8000
 ```
 
-Затем открой http://localhost:8000. Локальный HTTP-сервер удобнее, чем открытие `index.html` напрямую, потому что позволяет проверить Service Worker и PWA-функции.
+Open http://localhost:8000. Use a local HTTP server rather than opening index.html directly to test Service Worker and PWA functionality.
 
-Проверка расчётов и совместимости копий запускается командой `node --test tests.cjs`. При изменении файлов оболочки обнови версию кэша в `sw.js`.
+Run calculation and backup compatibility tests with Node.js:
 
-## Технологии
+```bash
+node --test tests.cjs
+```
 
-- HTML, CSS и JavaScript без сборщика и сторонних фреймворков.
-- Web App Manifest и Service Worker для PWA и офлайн-кэша.
-- `localStorage` для хранения пользовательских данных на устройстве.
-- GitHub Pages для публикации.
+When modifying application shell files, update the cache version in sw.js.
 
-## Участие и обратная связь
+### Architecture
 
-Нашёл ошибку или есть идея? [Создай issue](https://github.com/oddform-dev/ODDMONEY/issues).
+| File | Purpose |
+| --- | --- |
+| index.html | User interface and styles |
+| budget.js | Budget calculation and data logic |
+| app.js | Application interface and state handling |
+| tests.cjs | Automated tests |
+| manifest.webmanifest | PWA metadata |
+| sw.js | Service Worker and offline caching |
 
-Для предложений по коду можно сделать fork, создать ветку и открыть pull request с описанием изменений.
+Deployment: GitHub Pages.
 
-## История изменений
+## Feedback and contributions
 
-Подробный список изменений находится в [CHANGELOG.md](CHANGELOG.md).
+Report bugs or propose improvements through [GitHub Issues](https://github.com/oddform-dev/ODDMONEY/issues). Code changes can be discussed through issues and proposed through pull requests, subject to the repository owner's review and applicable permissions.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md) for the development history in Russian.
+
+## License
+
+The repository is publicly visible, but a separate license has not yet been published. Public access to source code does not by itself grant permission to reuse or redistribute it.
 
 ---
 
-<p align="center">
-  <strong>У денег должен быть план.</strong><br>
-  ODDMONEY · личные финансы без лишнего шума 💜
-</p>
+<p align="center"><strong>Give your money a plan.</strong><br>ODDMONEY · Personal finance without the noise 💜</p>
