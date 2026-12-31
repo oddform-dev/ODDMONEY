@@ -1,3 +1,24 @@
+# Changelog / История изменений
+
+## 2027-01-01 · Bilingual documentation / Двуязычная документация
+
+- EN: Added English and Russian README files with language navigation, current PWA features, development instructions and a future mobile app roadmap.
+- RU: Добавлены английская и русская версии README с переключением языка, актуальными возможностями PWA, инструкциями разработчика и планами мобильного приложения.
+
+## 2026-12-30 · Mobile budgeting and data recovery / Мобильный бюджет и восстановление данных
+
+- EN: Added JSON v1/v2 backup compatibility, CSV history import, category templates, history editing and amount validation. Separated calculation logic from the interface and updated offline cache to v55.
+- RU: Добавлена совместимость резервных копий JSON v1/v2, импорт CSV истории, шаблоны категорий, редактирование истории и проверка сумм. Разделены расчётная логика и интерфейс, офлайн-кэш обновлён до v55.
+
+## 2026-12-15 · Stability and app icon / Стабильность и иконка приложения
+
+- EN: Improved draft autosave, distribution history, integer allocation, UI updates, Service Worker caching and GitHub Actions validation. Updated the app icon and PNG assets.
+- RU: Улучшены автосохранение черновиков, история распределений, целочисленные расчёты, обновление интерфейса, кэширование Service Worker и проверки GitHub Actions. Обновлены иконка приложения и PNG-ресурсы.
+
+## Earlier history / Предыдущие изменения
+
+The original historical entries below are retained in Russian. / Исторические записи ниже сохранены на русском языке.
+
 ## Галерея скриншотов в README · 2026-10-29
 
 - Добавлены четыре актуальных скриншота интерфейса в светлой и тёмной темах.
