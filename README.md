@@ -2,6 +2,8 @@
 
 **English** · [Русский](README.ru.md)
 
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
 <p align="center">
   <img src="icons/icon-192.png" width="96" alt="ODDMONEY app icon"><br>
   <strong>Personal budgeting without spreadsheets, accounts or bank connections.</strong><br>
@@ -102,7 +104,7 @@ See [CHANGELOG.md](CHANGELOG.md) for the development history in Russian.
 
 ## License
 
-The repository is publicly visible, but a separate license has not yet been published. Public access to source code does not by itself grant permission to reuse or redistribute it.
+ODDMONEY is licensed under the [GNU General Public License v3.0](LICENSE) (GPL-3.0-only). You may use, study, modify and redistribute the software under its terms. Distributed covered derivative works must comply with the GPL, including its source-code requirements.
 
 ---
 
