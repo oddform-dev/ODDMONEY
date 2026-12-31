@@ -21,6 +21,18 @@
 
 ODDMONEY is a lightweight personal and household budgeting application. It helps people allocate primary and additional income, account for mandatory payments, organize money into custom categories and track savings goals without linking bank accounts.
 
+## Mission and community value
+
+ODDMONEY aims to make financial literacy and thoughtful money management accessible to everyone. Rather than focusing solely on tracking past expenses, it encourages proactive planning: decide where income should go before spending it, account for obligations, and build sustainable budgeting and savings habits.
+
+- **Financial literacy:** understand how income, commitments and savings fit together.
+- **Financial discipline:** plan allocations and review past decisions.
+- **Accessibility:** no account or bank connection is required.
+- **Privacy:** budget data stays in local browser storage.
+- **Open source:** anyone can inspect the code, propose improvements and adapt the software under its license.
+
+The long-term goal is to develop an accessible mobile personal finance application with transparent, community-driven development.
+
 ## Features
 
 - Separate budgeting flows for primary and additional income.
