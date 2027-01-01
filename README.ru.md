@@ -35,16 +35,18 @@
 
 ## Интерфейс приложения
 
-ODDMONEY поддерживает светлую и тёмную темы. Промо-макеты показывают актуальный русскоязычный интерфейс.
+Русский интерфейс в светлой и тёмной темах. Все суммы и категории на промо-макетах демонстрационные.
 
 <p align="center">
-  <img src="screenshots/main-dark.png" width="320" alt="Распределение бюджета в тёмной теме">
-  <img src="screenshots/main-light.png" width="320" alt="Распределение бюджета в светлой теме">
+  <img src="screenshots/ru-main-dark.png" width="300" alt="Распределение бюджета на русском в тёмной теме">
+  <img src="screenshots/ru-main-light.png" width="300" alt="Распределение бюджета на русском в светлой теме">
 </p>
 <p align="center">
-  <img src="screenshots/details-dark.png" width="320" alt="Категории, история и цель накоплений в тёмной теме">
-  <img src="screenshots/details-light.png" width="320" alt="Категории, история и цель накоплений в светлой теме">
+  <img src="screenshots/ru-goal-dark.png" width="300" alt="Цель накоплений на русском в тёмной теме">
+  <img src="screenshots/ru-goal-light.png" width="300" alt="Цель накоплений на русском в светлой теме">
 </p>
+
+[Посмотреть английский интерфейс](README.md#interface-preview).
 
 ## Миссия и польза для сообщества
 

@@ -23,16 +23,18 @@ ODDMONEY is a lightweight personal and household budgeting application. It helps
 
 ## Interface preview
 
-ODDMONEY features light and dark themes. These promotional previews illustrate the current Russian-language interface.
+The English interface in light and dark themes. All amounts and categories in these previews are sample data.
 
 <p align="center">
-  <img src="screenshots/main-dark.png" width="320" alt="Budget allocation in dark theme">
-  <img src="screenshots/main-light.png" width="320" alt="Budget allocation in light theme">
+  <img src="screenshots/en-main-dark.png" width="300" alt="English budget overview in dark theme">
+  <img src="screenshots/en-main-light.png" width="300" alt="English budget overview in light theme">
 </p>
 <p align="center">
-  <img src="screenshots/details-dark.png" width="320" alt="Categories, history and savings goal in dark theme">
-  <img src="screenshots/details-light.png" width="320" alt="Categories, history and savings goal in light theme">
+  <img src="screenshots/en-goal-dark.png" width="300" alt="English savings goal in dark theme">
+  <img src="screenshots/en-goal-light.png" width="300" alt="English savings goal in light theme">
 </p>
+
+[View Russian interface previews](README.ru.md#интерфейс-приложения).
 
 ## Mission and community value
 
