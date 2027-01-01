@@ -21,6 +21,19 @@
 
 ODDMONEY is a lightweight personal and household budgeting application. It helps people allocate primary and additional income, account for mandatory payments, organize money into custom categories and track savings goals without linking bank accounts.
 
+## Interface preview
+
+ODDMONEY features light and dark themes. These promotional previews illustrate the current Russian-language interface.
+
+<p align="center">
+  <img src="screenshots/main-dark.png" width="320" alt="Budget allocation in dark theme">
+  <img src="screenshots/main-light.png" width="320" alt="Budget allocation in light theme">
+</p>
+<p align="center">
+  <img src="screenshots/details-dark.png" width="320" alt="Categories, history and savings goal in dark theme">
+  <img src="screenshots/details-light.png" width="320" alt="Categories, history and savings goal in light theme">
+</p>
+
 ## Mission and community value
 
 ODDMONEY aims to make financial literacy and thoughtful money management accessible to everyone. Rather than focusing solely on tracking past expenses, it encourages proactive planning: decide where income should go before spending it, account for obligations, and build sustainable budgeting and savings habits.
