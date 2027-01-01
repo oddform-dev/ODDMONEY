@@ -1,5 +1,10 @@
 # Changelog / История изменений
 
+## 2027-01-01 · English interface / Английский интерфейс
+
+- EN: Added the Russian/English language switch, local language preference, localized screens, messages and built-in category labels, bilingual CSV import/export, and offline cache v56. Existing user-entered names and budget data are preserved. Added browser smoke tests and reproducible demo screenshots.
+- RU: Добавлены переключение RU/EN, сохранение языка, локализация интерфейса, сообщений и стандартных категорий, двуязычный CSV и офлайн-кэш v56. Пользовательские названия и бюджет остаются без изменений. Добавлены браузерные тесты и генерация демонстрационных скриншотов.
+
 ## 2027-01-01 · Bilingual documentation / Двуязычная документация
 
 - EN: Added English and Russian README files with language navigation, current PWA features, development instructions and a future mobile app roadmap.

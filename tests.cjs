@@ -44,3 +44,25 @@ test('отказ при неверном формате', () => {
   state.drafts[0].cats[0].pct = -1;
   assert.throws(() => validate(state));
 });
+test('UI locale keeps custom names and canonical data intact', () => {
+  const Locale = require('./i18n.js');
+  const state = legacy({});
+  const original = JSON.stringify(state);
+  assert.equal(Locale.choose(null, 'ru-RU'), 'ru');
+  assert.equal(Locale.choose(null, 'en-US'), 'en');
+  assert.equal(Locale.choose('en', 'ru-RU'), 'en');
+  Locale.setLanguage('en');
+  assert.equal(Locale.t('Сохранить в историю'), 'Save to history');
+  assert.equal(Locale.categoryName(state.drafts[0].cats[0]), 'Housing and bills');
+  assert.equal(Locale.categoryName({id:'home',name:'Custom home'}), 'Custom home');
+  assert.equal(Locale.categoryName({id:'custom',name:'Жильё и счета'}), 'Жильё и счета');
+  assert.equal(Locale.date('2027-01-01'), '01/01/2027');
+  assert.equal(Locale.formatNumber(130000.25), '130\u202f000.25');
+  assert.equal(Locale.incomeMode('Дополнительный доход'), 1);
+  assert.equal(Locale.incomeMode('Additional income'), 1);
+  assert.equal(Locale.translateNotice('Запись удалена. ', 'ru'), 'Record deleted. ');
+  Locale.setLanguage('ru');
+  assert.equal(Locale.categoryName(state.drafts[0].cats[0]), 'Жильё и счета');
+  assert.equal(Locale.date('2027-01-01'), '01.01.2027');
+  assert.equal(JSON.stringify(state), original);
+});

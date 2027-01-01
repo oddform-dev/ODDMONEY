@@ -12,13 +12,37 @@ jobs:
           node-version: 22
       - name: Validate scripts and budget calculations
         run: |
+          node --check i18n.js
           node --check app.js
           node --check sw.js
           node --test tests.cjs
       - name: Check offline resources
         run: |
-          for file in index.html manifest.webmanifest budget.js app.js icons/icon.svg icons/icon-192.png icons/icon-512.png icons/icon-maskable-512.png
+          for file in index.html manifest.webmanifest i18n.js budget.js app.js icons/icon.svg icons/icon-192.png icons/icon-512.png icons/icon-maskable-512.png
           do
             test -s "$file"
             grep -Fq "./$file" sw.js
           done
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install browser test dependencies
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+      - name: Test localization, data compatibility and offline mode
+        run: python scripts/browser_smoke.py --screenshots
+      - name: Upload promotional screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: oddmoney-promo
+          path: promo-output/*.png
+          retention-days: 7
+          if-no-files-found: error

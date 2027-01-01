@@ -1,15 +1,17 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
+const { t, categoryName, billName } = Locale;
 const esc = (v) =>
   String(v)
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
-const fmt = (x) => x.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+const fmt = (x) => Locale.formatNumber(x);
 const money = (x) => fmt(x) + ' ₽';
 const ruDate = (x) => x.split('-').reverse().join('.');
-const names = ['Основной доход', 'Дополнительный доход'];
+const displayDate = (x) => Locale.date(x);
+const names = ['Основной доход', 'Дополнительный доход']; // Stable CSV type identifiers.
 const input = (n) => {
   const s = n.trim().replace(/[   ]/g, '').replace(',', '.');
   return /^\d{1,12}(\.\d{1,2})?$/.test(s) ? Number(s) : null;
@@ -43,17 +45,17 @@ function notice(message) {
 }
 function failure(e) {
   const msg =
-    e.name === 'QuotaExceededError' ? 'Место закончилось. Экспортируй копию перед очисткой.' : e.message;
+    e.name === 'QuotaExceededError' ? t('Место закончилось. Экспортируй копию перед очисткой.') : t(e.message);
   if ($('modal').open) $('msg').textContent = msg;
   notice(msg);
 }
 // A snapshot replaces a single key. Never write on pagehide, reload or storage events.
 function commit(next = db, restoring = false) {
   try {
-    check(!recovery || restoring, 'Восстанови данные из корректной копии. Автосохранение остановлено.');
+    check(!recovery || restoring, t('Восстанови данные из корректной копии. Автосохранение остановлено.'));
     check(
       localStorage.getItem(key) === raw,
-      'В другой вкладке есть изменения. Экспортируй текущий вариант и перезагрузи страницу.',
+      t('В другой вкладке есть изменения. Экспортируй текущий вариант и перезагрузи страницу.'),
     );
     const value = JSON.stringify(validate(next));
     localStorage.setItem(key, value);
@@ -79,7 +81,7 @@ function modal(title, body) {
   if (!$('modal').open) $('modal').showModal();
   $('modal').scrollTop = 0;
 }
-function form(title, body, save, label = 'Применить') {
+function form(title, body, save, label = t('Применить')) {
   modal(
     title,
     '<form id="form" class="fields">' + body + '<button class="primary">' + label + '</button></form>',
@@ -89,7 +91,7 @@ function form(title, body, save, label = 'Применить') {
     try {
       save();
     } catch (err) {
-      $('msg').textContent = err.message;
+      $('msg').textContent = t(err.message);
     }
   };
 }
@@ -124,16 +126,16 @@ function changed() {
   paint();
 }
 function errors(d, c) {
-  if (invalid || !d.amount) return 'Введи положительную сумму, до двух знаков после запятой.';
-  if (!validDate($('date').value)) return 'Укажи дату поступления.';
-  if (c.rem < 0) return 'Для платежей не хватает ' + money(-c.rem) + '.';
+  if (invalid || !d.amount) return t('Введи положительную сумму, до двух знаков после запятой.');
+  if (!validDate($('date').value)) return t('Укажи дату поступления.');
+  if (c.rem < 0) return t('Для платежей не хватает ') + money(-c.rem) + '.';
   if (c.pct !== 100)
     return (
-      (c.pct < 100 ? 'Осталось распределить ' : 'Сверх бюджета ') +
+      (c.pct < 100 ? t('Осталось распределить ') : t('Сверх бюджета ')) +
       money(Math.abs(c.diff)) +
       ' (' +
       fmt(Math.abs(100 - c.pct)) +
-      '%). Измени долю категории.'
+      t('%). Измени долю категории.')
     );
   return '';
 }
@@ -141,43 +143,43 @@ function summary() {
   const g = db.goal,
     p = g.target ? Math.min(100, Math.floor((g.saved / g.target) * 100)) : 0;
   $('goalInfo').textContent = g.target
-    ? (g.name || 'Моя цель') +
+    ? (g.name || t('Моя цель')) +
       ' · ' +
       money(g.saved) +
-      ' из ' +
+      t(' из ') +
       money(g.target) +
       ' · ' +
       p +
       '%' +
-      (g.saved >= g.target ? ' · Цель достигнута' : ' · Осталось ' + money(round(g.target - g.saved)))
-    : 'Укажи цель и отмечай переводы';
+      (g.saved >= g.target ? t(' · Цель достигнута') : t(' · Осталось ') + money(round(g.target - g.saved)))
+    : t('Укажи цель и отмечай переводы');
   $('progress').value = p;
   $('progress').hidden = !g.target;
   $('recentText').textContent = stats(db.records.filter((r) => r.date.startsWith(today().slice(0, 7))));
 }
 function stats(rows) {
   return rows.length
-    ? 'Основной доход ' +
+    ? t('Основной доход ') +
         money(
           total(
             rows.filter((r) => !r.mode),
             (r) => r.amount,
           ),
         ) +
-        ' · Дополнительный ' +
+        t(' · Дополнительный ') +
         money(
           total(
             rows.filter((r) => r.mode),
             (r) => r.amount,
           ),
         ) +
-        ' · Платежи ' +
+        t(' · Платежи ') +
         money(total(rows, (r) => r.fixed)) +
-        ' · К распределению ' +
+        t(' · К распределению ') +
         money(total(rows, (r) => r.rem)) +
-        ' · Записей ' +
+        t(' · Записей ') +
         rows.length
-    : 'За этот период записей нет.';
+    : t('За этот период записей нет.');
 }
 function paint() {
   const d = draft(),
@@ -186,10 +188,10 @@ function paint() {
   $('fixedVal').textContent = fmt(c.fixed);
   $('remaining').textContent = invalid ? '…' : money(Math.abs(c.rem));
   $('remaining').classList.toggle('err', c.rem < 0);
-  $('leftLabel').textContent = c.rem < 0 ? 'Не хватает' : 'К распределению';
+  $('leftLabel').textContent = c.rem < 0 ? t('Не хватает') : t('К распределению');
   $('balance').classList.toggle('err', !!err);
   $('balance').textContent = err ? (c.pct !== 100 ? fmt(c.pct) + '%' : '') : '✓ 100%';
-  $('equal').textContent = d.equal ? 'Вернуть доли' : 'Поровну';
+  $('equal').textContent = d.equal ? t('Вернуть доли') : t('Поровну');
   $('bar').innerHTML =
     d.cats
       .map((cat) =>
@@ -212,7 +214,7 @@ function paint() {
         '"><i style="background:' +
         cat.color +
         '"></i><span class="name">' +
-        esc(cat.name) +
+        esc(categoryName(cat)) +
         '</span><span class="rate">' +
         (d.equal ? '1/' + d.cats.length : fmt(cat.pct) + '%') +
         '</span><strong>' +
@@ -225,21 +227,21 @@ function paint() {
   $('alert').textContent =
     err ||
     (editing
-      ? 'Редактирование записи от ' + ruDate(editing.date)
-      : 'Сохранено в истории · ' + money(d.amount));
+      ? t('Редактирование записи от ') + displayDate(editing.date)
+      : t('Сохранено в истории · ') + money(d.amount));
   $('save').disabled = !!err || !!d.saved;
   $('copy').disabled = !!err;
-  $('save').textContent = d.saved ? 'Сохранено ✓' : editing ? 'Обновить запись' : 'Сохранить в историю';
+  $('save').textContent = d.saved ? t('Сохранено ✓') : editing ? t('Обновить запись') : t('Сохранить в историю');
   $('under').innerHTML = editing
-    ? button('cancelEdit', 'Отменить правки', 'link')
+    ? button('cancelEdit', t('Отменить правки'), 'link')
     : d.saved
       ? '<div class="between">' +
-        button('undo', 'Отменить запись', 'link') +
-        button('next', 'Ещё выплата', 'link') +
+        button('undo', t('Отменить запись'), 'link') +
+        button('next', t('Ещё выплата'), 'link') +
         '</div>'
       : d.equal
-        ? 'Поровну с точностью до рубля'
-        : 'Нажми на категорию, чтобы изменить долю';
+        ? t('Поровну с точностью до рубля')
+        : t('Нажми на категорию, чтобы изменить долю');
   if (editing)
     $('cancelEdit').onclick = () => {
       editing = null;
@@ -251,6 +253,28 @@ function paint() {
   }
   summary();
 }
+function applyLanguage() {
+  document.documentElement.lang = Locale.language();
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
+  const switcher = $('language');
+  switcher.textContent = Locale.language() === 'ru' ? 'EN' : 'RU';
+  switcher.title = Locale.language() === 'ru' ? 'Switch to English' : 'Переключить на русский';
+  switcher.setAttribute('aria-label', switcher.title);
+}
+$('language').onclick = () => {
+  // A dialog is modal so its unfinished form remains protected from the toggle.
+  const previous = Locale.language();
+  Locale.setLanguage(previous === 'ru' ? 'en' : 'ru');
+  const noticeText = $('notice').firstChild;
+  if (noticeText?.nodeType === Node.TEXT_NODE) noticeText.nodeValue = Locale.translateNotice(noticeText.nodeValue, previous);
+  $('notice').querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  applyLanguage();
+  if (!invalid && draft().amount) $('income').value = fmt(draft().amount);
+  paint();
+};
+applyLanguage();
 $('regular').onclick = () => select(0);
 $('extra').onclick = () => select(1);
 $('theme').onclick = () => {
@@ -301,12 +325,12 @@ $('equal').onclick = () => {
 };
 function startNew(confirmReset) {
   if (editing) {
-    notice('Заверши редактирование записи.');
+    notice(t('Заверши редактирование записи.'));
     return;
   }
   if (
     confirmReset &&
-    !confirm('Начать новый расчёт с текущими категориями и повторяемыми платежами? История сохранится.')
+    !confirm(t('Начать новый расчёт с текущими категориями и повторяемыми платежами? История сохранится.'))
   )
     return;
   const d = clone(draft());
@@ -351,7 +375,7 @@ $('save').onclick = () => {
     select(mode);
     $('alert').hidden = false;
     $('alert').className = 'ok';
-    $('alert').textContent = 'Запись сохранена · ' + money(record.amount);
+    $('alert').textContent = t('Запись сохранена · ') + money(record.amount);
   }
 };
 $('copy').onclick = async () => {
@@ -359,13 +383,13 @@ $('copy').onclick = async () => {
     c = calculate(d);
   if (errors(d, c)) return;
   const text = [
-    'ODDMONEY · ' + ruDate(d.date),
-    names[mode] + ' ' + money(d.amount),
-    'Платежи ' + money(c.fixed),
-    'К распределению ' + money(c.rem),
+    'ODDMONEY · ' + displayDate(d.date),
+    t(names[mode]) + ' ' + money(d.amount),
+    t('Платежи ') + money(c.fixed),
+    t('К распределению ') + money(c.rem),
     ...d.cats.map(
       (cat, i) =>
-        cat.name +
+        categoryName(cat) +
         ' · ' +
         money(c.amounts[i]) +
         ' (' +
@@ -375,10 +399,10 @@ $('copy').onclick = async () => {
   ].join('\n');
   try {
     await navigator.clipboard.writeText(text);
-    $('copy').textContent = 'Скопировано ✓';
-    setTimeout(() => ($('copy').textContent = 'Скопировать план'), 1300);
+    $('copy').textContent = t('Скопировано ✓');
+    setTimeout(() => ($('copy').textContent = t('Скопировать план')), 1300);
   } catch {
-    prompt('Скопируй план', text);
+    prompt(t('Скопируй план'), text);
   }
 };
 function category(i) {
@@ -392,16 +416,17 @@ function category(i) {
         ),
     );
   form(
-    old ? 'Категория' : 'Новая категория',
-    field('catName', 'Название', old?.name || '') +
-      field('share', 'Доля, %', old?.pct ?? Math.max(0, rest), 'cash') +
-      (rest >= 0 ? button('fill', 'Довести итог до 100% · ' + fmt(rest) + '%') : '') +
-      (d.equal ? '<p class="sub">Изменение доли отключит режим «Поровну».</p>' : '') +
-      (old && d.cats.length > 1 ? button('deleteCat', 'Удалить категорию', 'link err') : ''),
+    old ? t('Категория') : t('Новая категория'),
+    field('catName', t('Название'), old ? categoryName(old) : '') +
+      field('share', t('Доля, %'), old?.pct ?? Math.max(0, rest), 'cash') +
+      (rest >= 0 ? button('fill', t('Довести итог до 100% · ') + fmt(rest) + '%') : '') +
+      (d.equal ? t('<p class="sub">Изменение доли отключит режим «Поровну».</p>') : '') +
+      (old && d.cats.length > 1 ? button('deleteCat', t('Удалить категорию'), 'link err') : ''),
     () => {
-      const name = $('catName').value.trim(),
-        pct = input($('share').value);
-      check(name && pct !== null && pct <= 100, 'Укажи название и долю от 0 до 100%.');
+      let name = $('catName').value.trim();
+      if (old && name === categoryName(old)) name = old.name;
+      const pct = input($('share').value);
+      check(name && pct !== null && pct <= 100, t('Укажи название и долю от 0 до 100%.'));
       d.cats[i] = { id: old?.id || uid(), name, pct, color: old?.color || palette[i % palette.length] };
       if (old?.pct !== pct) d.equal = false;
       closeModal();
@@ -411,7 +436,7 @@ function category(i) {
   if ($('fill')) $('fill').onclick = () => ($('share').value = rest);
   if ($('deleteCat'))
     $('deleteCat').onclick = () => {
-      if (confirm('Удалить «' + old.name + '»?')) {
+      if (confirm(t('Удалить «') + categoryName(old) + '»?')) {
         d.cats.splice(i, 1);
         closeModal();
         changed();
@@ -426,15 +451,17 @@ $('rows').onclick = (e) => {
 $('fixed').onclick = () => {
   const bills = clone(draft().bills);
   form(
-    'Обязательные платежи',
-    '<p class="sub">Повторяемые платежи переносятся в новый расчёт. Уже учтённые в этом месяце отключаются. Отметка об оплате сохраняется в плане.</p><div id="bills"></div>' +
-      button('addBill', '＋ Добавить платёж'),
+    t('Обязательные платежи'),
+    t('<p class="sub">Повторяемые платежи переносятся в новый расчёт. Уже учтённые в этом месяце отключаются. Отметка об оплате сохраняется в плане.</p><div id="bills"></div>') +
+      button('addBill', t('＋ Добавить платёж')),
     () => {
       const list = [...$('bills').children].map((el) => {
         const get = (k) => el.querySelector('.' + k),
           amount = input(get('sum').value),
-          name = get('title').value.trim();
-        check(name && amount !== null, 'Проверь название и сумму платежа.');
+          displayName = get('title').value.trim(),
+          previous = bills.find((b) => b.id === el.dataset.id),
+          name = previous && displayName === billName(previous) ? previous.name : displayName;
+        check(name && amount !== null, t('Проверь название и сумму платежа.'));
         return {
           id: el.dataset.id,
           name,
@@ -455,17 +482,17 @@ $('fixed').onclick = () => {
     el.className = 'bill';
     el.dataset.id = b.id;
     el.innerHTML =
-      '<label>Название<input class="title" maxlength="60" value="' +
-      esc(b.name) +
-      '"></label><label>Сумма, ₽<input class="sum" inputmode="decimal" value="' +
+      t('<label>Название<input class="title" maxlength="60" value="') +
+      esc(billName(b)) +
+      t('"></label><label>Сумма, ₽<input class="sum" inputmode="decimal" value="') +
       b.amount +
-      '"></label><label>Срок<input class="due" type="date" value="' +
+      t('"></label><label>Срок<input class="due" type="date" value="') +
       (b.due || '') +
       '"></label>' +
       [
-        ['include', 'Вычесть сейчас', !b.skip],
-        ['repeat', 'Каждый месяц', b.repeat],
-        ['paid', 'Оплачено', b.paid],
+        ['include', t('Вычесть сейчас'), !b.skip],
+        ['repeat', t('Каждый месяц'), b.repeat],
+        ['paid', t('Оплачено'), b.paid],
       ]
         .map(
           ([k, l, on]) =>
@@ -478,7 +505,7 @@ $('fixed').onclick = () => {
             '</label>',
         )
         .join('') +
-      '<button type="button" class="link err">Убрать</button>';
+      t('<button type="button" class="link err">Убрать</button>');
     el.querySelector('button').onclick = () => el.remove();
     $('bills').append(el);
   }
@@ -490,17 +517,17 @@ $('fixed').onclick = () => {
 };
 $('plans').onclick = () => {
   form(
-    'Шаблоны',
-    '<p class="sub">В шаблон входят категории и доли для выбранного типа дохода.</p><div id="templates"></div>' +
-      field('planName', 'Название шаблона', '') +
-      button('defaults', 'Вернуть стартовые категории', 'link'),
+    t('Шаблоны'),
+    t('<p class="sub">В шаблон входят категории и доли для выбранного типа дохода.</p><div id="templates"></div>') +
+      field('planName', t('Название шаблона'), '') +
+      button('defaults', t('Вернуть стартовые категории'), 'link'),
     () => {
       const name = $('planName').value.trim();
-      check(name, 'Укажи название');
+      check(name, t('Укажи название'));
       if (transact((n) => n.plans.push({ name, mode, cats: clone(draft().cats), equal: draft().equal })))
         closeModal();
     },
-    'Сохранить шаблон',
+    t('Сохранить шаблон'),
   );
   const apply = (plan) => {
     draft().cats = clone(plan.cats);
@@ -509,33 +536,33 @@ $('plans').onclick = () => {
     changed();
   };
   $('defaults').onclick = () => {
-    if (confirm('Заменить текущие категории стартовыми?')) apply(fresh(mode));
+    if (confirm(t('Заменить текущие категории стартовыми?'))) apply(fresh(mode));
   };
   db.plans.forEach((p, i) => {
     if (p.mode !== mode) return;
     const el = document.createElement('div');
     el.className = 'between';
-    el.innerHTML = button('use' + i, esc(p.name), 'link') + button('del' + i, 'Удалить', 'link err');
+    el.innerHTML = button('use' + i, esc(p.name), 'link') + button('del' + i, t('Удалить'), 'link err');
     $('templates').append(el);
     el.firstChild.onclick = () => apply(p);
     el.lastChild.onclick = () => {
-      if (confirm('Удалить шаблон?') && transact((n) => n.plans.splice(i, 1))) $('plans').click();
+      if (confirm(t('Удалить шаблон?')) && transact((n) => n.plans.splice(i, 1))) $('plans').click();
     };
   });
 };
 $('goal').onclick = () => {
   const g = db.goal,
-    options = new Map(db.drafts.flatMap((d) => d.cats.map((c) => [c.id, c.name])));
-  if (!options.has(g.link)) options.set(g.link, 'Прежняя категория');
+    options = new Map(db.drafts.flatMap((d) => d.cats.map((c) => [c.id, categoryName(c)])));
+  if (!options.has(g.link)) options.set(g.link, t('Прежняя категория'));
   const d = draft(),
     i = d.cats.findIndex((c) => c.id === g.link),
     amount = calculate(d).amounts[i] || 0;
   form(
-    'Цель накоплений',
-    field('goalName', 'На что копим', g.name) +
-      field('target', 'Цель, ₽', g.target, 'cash') +
-      field('saved', 'Уже накоплено, ₽', g.saved, 'cash') +
-      '<label>Категория <select id="linked">' +
+    t('Цель накоплений'),
+    field('goalName', t('На что копим'), g.name) +
+      field('target', t('Цель, ₽'), g.target, 'cash') +
+      field('saved', t('Уже накоплено, ₽'), g.saved, 'cash') +
+      t('<label>Категория <select id="linked">') +
       [...options]
         .map(
           ([id, name]) =>
@@ -549,14 +576,14 @@ $('goal').onclick = () => {
         )
         .join('') +
       '</select></label><p class="sub" id="progressText"></p>' +
-      field('contribution', 'Фактически переведено сейчас, ₽', 0, 'cash') +
-      (amount && !invalid ? button('suggest', 'Подставить из плана · ' + money(amount)) : '') +
-      '<p class="sub">Сохранение плана не увеличивает накопления. Чтобы отменить взнос, измени накопленную сумму.</p>',
+      field('contribution', t('Фактически переведено сейчас, ₽'), 0, 'cash') +
+      (amount && !invalid ? button('suggest', t('Подставить из плана · ') + money(amount)) : '') +
+      t('<p class="sub">Сохранение плана не увеличивает накопления. Чтобы отменить взнос, измени накопленную сумму.</p>'),
     () => {
       const target = input($('target').value),
         saved = input($('saved').value),
         plus = input($('contribution').value);
-      check(target !== null && saved !== null && plus !== null, 'Проверь суммы');
+      check(target !== null && saved !== null && plus !== null, t('Проверь суммы'));
       if (
         transact(
           (n) =>
@@ -572,13 +599,13 @@ $('goal').onclick = () => {
         summary();
       }
     },
-    'Сохранить цель и взнос',
+    t('Сохранить цель и взнос'),
   );
   const preview = () => {
     const target = input($('target').value),
       sum = round(input($('saved').value) + input($('contribution').value));
     $('progressText').textContent =
-      'После сохранения ' +
+      t('После сохранения ') +
       money(sum) +
       (target ? ' · ' + Math.min(100, Math.floor((sum / target) * 100)) + '%' : '');
     if ($('suggest')) $('suggest').hidden = $('linked').value !== g.link;
@@ -592,7 +619,7 @@ $('goal').onclick = () => {
   preview();
 };
 function remove(id) {
-  if (!confirm('Удалить запись? Взносы в цель останутся без изменений.')) return;
+  if (!confirm(t('Удалить запись? Взносы в цель останутся без изменений.'))) return;
   const prev = db.records.find((r) => r.id === id);
   if (
     transact((n) => {
@@ -602,9 +629,10 @@ function remove(id) {
   ) {
     closeModal();
     select(mode);
-    notice('Запись удалена. ');
+    notice(t('Запись удалена. '));
     const b = document.createElement('button');
-    b.textContent = 'Вернуть';
+    b.textContent = t('Вернуть');
+    b.dataset.i18n = 'Вернуть';
     b.onclick = () => {
       if (
         transact((n) => {
@@ -638,23 +666,23 @@ function planOf(r) {
 }
 function historyView() {
   if (editing) {
-    notice('Заверши редактирование записи.');
+    notice(t('Заверши редактирование записи.'));
     return;
   }
   const rows = db.records
     .filter((r) => (!month || r.date.startsWith(month)) && (!filter || r.mode === +filter))
     .sort((a, b) => b.date.localeCompare(a.date));
   modal(
-    'История и статистика',
-    '<div class="fields"><div class="between"><input aria-label="Месяц" id="month" type="month" value="' +
+    t('История и статистика'),
+    t('<div class="fields"><div class="between"><input aria-label="Месяц" id="month" type="month" value="') +
       esc(month) +
       '">' +
-      button('all', 'За всё время') +
-      '<select id="filter" aria-label="Тип"><option value="">Все доходы</option><option value="0">Основной</option><option value="1">Дополнительный</option></select></div><p class="sub">' +
+      button('all', t('За всё время')) +
+      t('<select id="filter" aria-label="Тип"><option value="">Все доходы</option><option value="0">Основной</option><option value="1">Дополнительный</option></select></div><p class="sub">') +
       stats(rows) +
       '</p><div id="records"></div>' +
-      (rows.length > limit ? button('more', 'Показать ещё') : '') +
-      (rows.length ? button('clear', 'Удалить выбранные записи (' + rows.length + ')', 'link err') : '') +
+      (rows.length > limit ? button('more', t('Показать ещё')) : '') +
+      (rows.length ? button('clear', t('Удалить выбранные записи (') + rows.length + ')', 'link err') : '') +
       '</div>',
   );
   $('filter').value = filter;
@@ -684,9 +712,9 @@ function historyView() {
       const ids = new Set(rows.map((r) => r.id));
       if (
         confirm(
-          'Удалить все записи по фильтру (' +
+          t('Удалить все записи по фильтру (') +
             ids.size +
-            '), включая скрытые? Рекомендуется предварительно экспортировать JSON.',
+            t('), включая скрытые? Рекомендуется предварительно экспортировать JSON.'),
         ) &&
         transact((n) => {
           n.records = n.records.filter((r) => !ids.has(r.id));
@@ -703,12 +731,12 @@ function historyView() {
       '<summary><span>' +
       money(r.amount) +
       '</span>' +
-      ruDate(r.date) +
+      displayDate(r.date) +
       '</summary><p>' +
-      names[r.mode] +
-      '</p><p class="sub">Платежи ' +
+      t(names[r.mode]) +
+      t('</p><p class="sub">Платежи ') +
       money(r.fixed) +
-      ' · Остаток ' +
+      t(' · Остаток ') +
       money(r.rem) +
       '</p>' +
       (r.plan?.bills || [])
@@ -716,19 +744,19 @@ function historyView() {
         .map(
           (b) =>
             '<p class="sub">' +
-            esc(b.name) +
+            esc(billName(b)) +
             ' · ' +
             money(b.amount) +
-            (b.paid ? ' · оплачено' : ' · резерв') +
-            (b.due ? ' · ' + ruDate(b.due) : '') +
+            (b.paid ? t(' · оплачено') : t(' · резерв')) +
+            (b.due ? ' · ' + displayDate(b.due) : '') +
             '</p>',
         )
         .join('') +
       r.items
         .map(
-          (it) =>
+          (it, i) =>
             '<div class="between">' +
-            esc(it.name) +
+            esc(r.plan?.cats[i]?.name === it.name ? categoryName(r.plan.cats[i]) : it.name) +
             ' · ' +
             fmt(it.pct) +
             '% <b>' +
@@ -736,7 +764,7 @@ function historyView() {
             '</b></div>',
         )
         .join('') +
-      '<div class="between"><button class="link editRow">Изменить</button><button class="link repeat">Повторить план</button><button class="link err del">Удалить</button></div>';
+      t('<div class="between"><button class="link editRow">Изменить</button><button class="link repeat">Повторить план</button><button class="link err del">Удалить</button></div>');
     $('records').append(el);
     el.querySelector('.editRow').onclick = () => {
       editing = { id: r.id, date: r.date, draft: planOf(r) };
@@ -745,7 +773,7 @@ function historyView() {
       scrollTo(0, 0);
     };
     el.querySelector('.repeat').onclick = () => {
-      if (!confirm('Заменить категории текущего плана для этого вида дохода?')) return;
+      if (!confirm(t('Заменить категории текущего плана для этого вида дохода?'))) return;
       const plan = planOf(r);
       closeModal();
       select(r.mode);
@@ -805,12 +833,12 @@ function backup() {
 function csv(detail) {
   const rows = [
     detail
-      ? ['ID', 'Категория', 'Процент', 'Сумма']
-      : ['ID', 'Дата', 'Тип', 'Доход', 'Платежи', 'Остаток', 'Категории JSON'],
+      ? ['ID', t('Категория'), t('Процент'), t('Сумма')]
+      : ['ID', ...['Дата', 'Тип', 'Доход', 'Платежи', 'Остаток', 'Категории JSON'].map(t)],
   ];
   for (const r of db.records) {
     if (detail) for (const it of r.items) rows.push([r.id, it.name, it.pct, it.amount]);
-    else rows.push([r.id, r.date, names[r.mode], r.amount, r.fixed, r.rem, JSON.stringify(r.items)]);
+    else rows.push([r.id, r.date, t(names[r.mode]), r.amount, r.fixed, r.rem, JSON.stringify(r.items)]);
   }
   const quote = (v) => '"' + (/^[=+@\-\t\r]/.test(v) ? "'" : '') + String(v).replaceAll('"', '""') + '"';
   download(
@@ -850,20 +878,20 @@ function importCSV(text) {
       .trim()
       .replace(/\r\n?/g, '\n') + '\n',
   );
-  check(rows.length, 'Нет записей');
+  check(rows.length, t('Нет записей'));
   const list = [];
-  if (header.join(';') === 'ID;Дата;Тип;Доход;Платежи;Остаток;Категории JSON') {
+  if (['ID;Дата;Тип;Доход;Платежи;Остаток;Категории JSON', 'ID;Date;Type;Income;Payments;Remaining;Categories JSON'].includes(header.join(';'))) {
     for (const [id, date, type, a, b, c, items] of rows) {
       const amount = input(a),
         fixed = input(b),
         rem = input(c);
       check(number(amount) && number(fixed) && number(rem) && round(amount - fixed) === rem);
-      list.push({ id, date, mode: names.indexOf(type), amount, fixed, rem, items: JSON.parse(items) });
+      list.push({ id, date, mode: Locale.incomeMode(type), amount, fixed, rem, items: JSON.parse(items) });
     }
   } else {
     check(
       header.join(';') === 'Дата;Основной доход;Обязательные платежи;Остаток;Категория;Процент;Сумма',
-      'Нужен CSV истории ODDMONEY. Детализация категорий отдельно не восстанавливает выплаты.',
+      t('Нужен CSV истории ODDMONEY. Детализация категорий отдельно не восстанавливает выплаты.'),
     );
     let current = null,
       pct = 0;
@@ -888,13 +916,13 @@ function importCSV(text) {
           name &&
           number(input(p)) &&
           number(input(v)),
-        'Не удалось разделить выплаты в CSV',
+        t('Не удалось разделить выплаты в CSV'),
       );
       current.items.push({ name, pct: input(p), amount: input(v) });
       pct = round(pct + input(p));
       check(pct <= 100);
     }
-    check(pct === 100, 'Неполная запись CSV');
+    check(pct === 100, t('Неполная запись CSV'));
   }
   const sig = (r) =>
     JSON.stringify([r.date, r.mode, r.amount, r.fixed, r.rem, r.items.map((i) => [i.name, i.amount])]);
@@ -907,22 +935,22 @@ function importCSV(text) {
     seen.set(s, seen.get(s) - 1);
     return false;
   });
-  check(result.length, 'Эти записи уже есть в истории.');
+  check(result.length, t('Эти записи уже есть в истории.'));
   return validate({ ...db, records: [...result, ...db.records] });
 }
 function tools() {
   if (editing) {
-    notice('Заверши редактирование перед импортом.');
+    notice(t('Заверши редактирование перед импортом.'));
     return;
   }
   modal(
-    'Копия и перенос',
-    '<div class="fields"><p class="sub">JSON содержит оба дохода, историю, категории, цель, шаблоны и настройки. Храни файл в надёжном месте.</p>' +
-      button('export', 'Сохранить копию JSON', 'primary') +
-      '<label class="pill" for="file">Импортировать JSON или CSV</label><input id="file" type="file" accept=".json,.csv,application/json,text/csv">' +
-      '<p class="sub">JSON заменяет данные после подтверждения. CSV истории добавляет выплаты. Старые CSV содержат только основной доход. Отдельная таблица категорий предназначена для анализа.</p>' +
-      button('csv', 'Экспорт истории CSV') +
-      button('details', 'Экспорт категорий CSV') +
+    t('Копия и перенос'),
+    t('<div class="fields"><p class="sub">JSON содержит оба дохода, историю, категории, цель, шаблоны и настройки. Храни файл в надёжном месте.</p>') +
+      button('export', t('Сохранить копию JSON'), 'primary') +
+      t('<label class="pill" for="file">Импортировать JSON или CSV</label><input id="file" type="file" accept=".json,.csv,application/json,text/csv">') +
+      t('<p class="sub">JSON заменяет данные после подтверждения. CSV истории добавляет выплаты. Старые CSV содержат только основной доход. Отдельная таблица категорий предназначена для анализа.</p>') +
+      button('csv', t('Экспорт истории CSV')) +
+      button('details', t('Экспорт категорий CSV')) +
       '</div>',
   );
   $('export').onclick = backup;
@@ -932,34 +960,34 @@ function tools() {
     const file = e.target.files[0];
     if (!file) return;
     e.target.value = '';
-    $('msg').textContent = 'Проверяю файл…';
+    $('msg').textContent = t('Проверяю файл…');
     try {
       const text = await file.text(),
         isCSV =
           /\.csv$/i.test(file.name) || (!text.trimStart().startsWith('{') && !/\.json$/i.test(file.name));
       if (!$('modal').open || e.target !== $('file')) return;
-      check(!recovery || !isCSV, 'Для восстановления нужна полная копия JSON');
+      check(!recovery || !isCSV, t('Для восстановления нужна полная копия JSON'));
       const next = isCSV ? importCSV(text) : decode(text);
       if (!isCSV && next.records.length === 0 && db.records.length > 0)
-        check(confirm('В копии нет записей. Продолжить замену истории?'), 'Импорт отменён');
+        check(confirm(t('В копии нет записей. Продолжить замену истории?')), t('Импорт отменён'));
       if (!$('modal').open || e.target !== $('file')) return;
       const report = isCSV
-        ? 'Будет добавлено записей · ' + (next.records.length - db.records.length)
-        : 'Текущие данные будут заменены. Сначала сохрани копию, если они нужны.';
+        ? t('Будет добавлено записей · ') + (next.records.length - db.records.length)
+        : t('Текущие данные будут заменены. Сначала сохрани копию, если они нужны.');
       modal(
-        'Проверка импорта',
+        t('Проверка импорта'),
         '<div class="fields"><p>' +
           report +
-          '</p><p class="sub">После импорта</p><p>' +
+          t('</p><p class="sub">После импорта</p><p>') +
           stats(next.records) +
-          '</p><p>Цель · ' +
-          esc(next.goal.name || 'без названия') +
+          t('</p><p>Цель · ') +
+          esc(next.goal.name || t('без названия')) +
           ' · ' +
           money(next.goal.saved) +
           '</p>' +
-          button('before', 'Сохранить текущие данные JSON') +
-          button('apply', 'Подтвердить импорт', 'primary') +
-          button('cancel', 'Отмена', 'link') +
+          button('before', t('Сохранить текущие данные JSON')) +
+          button('apply', t('Подтвердить импорт'), 'primary') +
+          button('cancel', t('Отмена'), 'link') +
           '</div>',
       );
       $('before').onclick = backup;
@@ -971,7 +999,7 @@ function tools() {
           filter = '';
           select(0);
           scrollTo(0, 0);
-          notice('Импорт завершён. Записей в истории · ' + db.records.length + ' ');
+          notice(t('Импорт завершён. Записей в истории · ') + db.records.length + ' ');
           const b = document.createElement('button');
           b.textContent = 'OK';
           b.onclick = () => ($('notice').hidden = true);
@@ -979,7 +1007,7 @@ function tools() {
         }
       };
     } catch (err) {
-      $('msg').textContent = 'Импорт отменён. Данные не изменены. ' + err.message;
+      $('msg').textContent = t('Импорт отменён. Данные не изменены. ') + t(err.message);
     }
   };
 }
@@ -993,12 +1021,12 @@ try {
   db = legacy({});
   recovery = true;
   select(0);
-  notice('Не удалось прочитать данные. Хранилище не изменено. ' + err.message);
+  notice(t('Не удалось прочитать данные. Хранилище не изменено. ') + t(err.message));
 }
 window.addEventListener('storage', (e) => {
   if ((e.key === key || !e.key) && localStorage.getItem(key) !== raw)
     notice(
-      'Данные изменились в другой вкладке. Перед продолжением перезагрузи страницу. Черновик можно экспортировать.',
+      t('Данные изменились в другой вкладке. Перед продолжением перезагрузи страницу. Черновик можно экспортировать.'),
     );
 });
 if ('serviceWorker' in navigator) {
@@ -1008,7 +1036,8 @@ if ('serviceWorker' in navigator) {
     .then(async () => {
       if (await caches.match('./app.js')) {
         $('offline').hidden = false;
-        $('offline').title = 'Доступно без интернета';
+        $('offline').dataset.i18nTitle = 'Доступно без интернета';
+        $('offline').title = t('Доступно без интернета');
       }
     })
     .catch(() => {});

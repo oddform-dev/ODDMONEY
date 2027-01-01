@@ -55,11 +55,12 @@ The long-term goal is to develop an accessible mobile personal finance applicati
 - Savings goal tracking based on actual amounts set aside.
 - JSON backup and restore, including legacy kuda-babki v1 and ODDMONEY v2 backups.
 - CSV history import and export, with duplicate detection on import.
-- Light and dark themes, responsive layout and offline support after initial loading.
+- Russian and English interfaces, light and dark themes, responsive layout and offline support after initial loading.
+- Switch the interface language in the header; the preference is remembered, while custom names and saved budget data remain unchanged.
 
 ## Project status and roadmap
 
-ODDMONEY is under active development. The current version is an installable progressive web app (PWA) with a Russian-language interface. The latest functional update, dated December 30, 2026, introduced improved data recovery, templates, history editing and offline cache v55.
+ODDMONEY is under active development. The current version is an installable progressive web app (PWA) with a Russian and English interfaces. The January 1, 2027 update adds a language switch, bilingual history CSV support and offline cache v56, while preserving existing budget data.
 
 A dedicated mobile application is planned for the future. Release dates and target platforms have not yet been announced. The existing PWA is the currently available product.
 
@@ -112,6 +113,7 @@ When modifying application shell files, update the cache version in sw.js.
 | --- | --- |
 | index.html | User interface and styles |
 | budget.js | Budget calculation and data logic |
+| i18n.js | Russian/English interface localization |
 | app.js | Application interface and state handling |
 | tests.cjs | Automated tests |
 | manifest.webmanifest | PWA metadata |

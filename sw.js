@@ -1,6 +1,7 @@
-const CACHE = 'oddmoney-v55';
+const CACHE = 'oddmoney-v56';
 const shell = [
   './index.html',
+  './i18n.js',
   './budget.js',
   './app.js',
   './manifest.webmanifest',

@@ -756,6 +756,19 @@
           padding-bottom: calc(6px + env(safe-area-inset-bottom));
         }
       }
+      .language {
+        font-size: 12px;
+        font-weight: 750;
+        flex-shrink: 0;
+      }
+      .header-actions { flex-shrink: 0; gap: 7px; }
+      @media (max-width: 520px) {
+        #offline { display: none; }
+      }
+      @media (max-width: 375px) {
+        .header-actions { gap: 4px; }
+        .header-actions .icon { width: 35px; height: 35px; }
+      }
     </style>
   </head>
   <body>
@@ -763,16 +776,17 @@
       <header>
         <div class="together">
           <h1>ODDMONEY<span>.</span></h1>
-          <span id="offline" class="brandtag" hidden>Без сети ✓</span>
+          <span id="offline" class="brandtag" hidden data-i18n="Без сети ✓">Без сети ✓</span>
         </div>
-        <div class="together">
-          <button class="icon" aria-label="Резервная копия и импорт" id="backup">
+        <div class="together header-actions">
+          <button type="button" class="icon language" id="language" title="Switch to English" aria-label="Switch to English">EN</button>
+          <button class="icon" aria-label="Резервная копия и импорт" data-i18n-aria="Резервная копия и импорт" id="backup">
             <svg viewBox="0 0 24 24"><path d="M3 16v4h18v-4M12 3v12m-5-5 5 5 5-5" /></svg>
           </button>
-          <button class="icon" aria-label="История" title="История" id="historyBtn">
+          <button class="icon" aria-label="История" data-i18n-aria="История" title="История" data-i18n-title="История" id="historyBtn">
             <svg viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2" /></svg>
           </button>
-          <button class="icon" aria-label="Сменить тему" title="Сменить тему" id="theme">
+          <button class="icon" aria-label="Сменить тему" data-i18n-aria="Сменить тему" title="Сменить тему" data-i18n-title="Сменить тему" id="theme">
             <svg viewBox="0 0 24 24"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z" /></svg>
           </button>
         </div>
@@ -780,84 +794,85 @@
       <div id="notice" role="alert" hidden></div>
       <div class="grid">
         <div class="left">
-          <nav class="switch" aria-label="Вид дохода">
-            <button id="regular" aria-pressed="true">Основной доход</button
-            ><button id="extra" aria-pressed="false">Дополнительный</button>
+          <nav class="switch" aria-label="Вид дохода" data-i18n-aria="Вид дохода">
+            <button id="regular" aria-pressed="true" data-i18n="Основной доход">Основной доход</button
+            ><button id="extra" aria-pressed="false" data-i18n="Дополнительный">Дополнительный</button>
           </nav>
           <section class="panel entry">
             <div class="infields">
               <label for="income"
-                >Доход, ₽<input id="income" maxlength="17" inputmode="decimal" autocomplete="off"
+                ><span data-i18n="Доход, ₽">Доход, ₽</span><input id="income" maxlength="17" inputmode="decimal" autocomplete="off"
               /></label>
               <button class="edit" id="fixed">
                 <span class="between"
-                  >Платежи, ₽
+                  ><span data-i18n="Платежи, ₽">Платежи, ₽</span>
                   <svg viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l5-1L21 7l-4-4L5 15z" /></svg></span
                 ><span class="editoutput" id="fixedVal"></span>
               </button>
             </div>
             <div class="slab">
               <div>
-                <span class="sub" id="leftLabel">К распределению</span
+                <span class="sub" id="leftLabel" data-i18n="К распределению">К распределению</span
                 ><strong id="remaining" class="mainvalue" aria-live="polite"></strong>
               </div>
               <span class="status" id="balance" aria-live="polite"></span>
             </div>
             <div class="between">
-              <label for="date" class="sub">Дата поступления</label
+              <label for="date" class="sub" data-i18n="Дата поступления">Дата поступления</label
               ><input id="date" type="date" class="date" />
             </div>
           </section>
           <div class="panel" id="recent">
             <div class="between">
-              <h2>За месяц</h2>
-              <button class="link" id="show">История</button>
+              <h2 data-i18n="За месяц">За месяц</h2>
+              <button class="link" id="show" data-i18n="История">История</button>
             </div>
             <p class="sub" id="recentText"></p>
             <hr />
-            <button class="link" id="goal">Цель накоплений</button>
+            <button class="link" id="goal" data-i18n="Цель накоплений">Цель накоплений</button>
             <div class="sub" id="goalInfo"></div>
             <progress id="progress" max="100"></progress>
             <hr />
-            <button class="link" id="tools">Резервная копия и импорт</button>
+            <button class="link" id="tools" data-i18n="Резервная копия и импорт">Резервная копия и импорт</button>
           </div>
         </div>
         <section class="panel">
           <div class="between">
-            <h2>По категориям</h2>
+            <h2 data-i18n="По категориям">По категориям</h2>
             <div class="together">
-              <button class="pill" id="equal">Поровну</button
-              ><button class="pill" id="add" aria-label="Добавить категорию">＋</button>
+              <button class="pill" id="equal" data-i18n="Поровну">Поровну</button
+              ><button class="pill" id="add" aria-label="Добавить категорию" data-i18n-aria="Добавить категорию">＋</button>
             </div>
           </div>
           <div class="bar" id="bar" aria-hidden="true"></div>
           <div id="rows"></div>
           <div class="action">
             <div id="alert" role="status" class="alert" hidden></div>
-            <button class="primary" id="save">Сохранить в историю</button>
-            <div class="under" id="under">Нажми на категорию, чтобы изменить долю</div>
+            <button class="primary" id="save" data-i18n="Сохранить в историю">Сохранить в историю</button>
+            <div class="under" id="under" data-i18n="Нажми на категорию, чтобы изменить долю">Нажми на категорию, чтобы изменить долю</div>
           </div>
           <div class="between">
-            <button class="link" id="plans">Шаблоны</button
-            ><button class="link" id="copy">Скопировать план</button>
+            <button class="link" id="plans" data-i18n="Шаблоны">Шаблоны</button
+            ><button class="link" id="copy" data-i18n="Скопировать план">Скопировать план</button>
           </div>
         </section>
       </div>
       <footer>
-        <span>Данные хранятся только в этом браузере</span
-        ><button class="link" id="reset">Новый расчёт</button>
+        <span data-i18n="Данные хранятся только в этом браузере">Данные хранятся только в этом браузере</span
+        ><button class="link" id="reset" data-i18n="Новый расчёт">Новый расчёт</button>
       </footer>
     </main>
     <dialog id="modal" aria-labelledby="modalName">
       <div class="between">
         <h2 id="modalName"></h2>
-        <button class="icon" aria-label="Закрыть" id="x">
+        <button class="icon" aria-label="Закрыть" data-i18n-aria="Закрыть" id="x">
           <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg>
         </button>
       </div>
       <div id="inside"></div>
       <p role="status" id="msg"></p>
     </dialog>
+    <script src="./i18n.js"></script>
     <script src="./budget.js"></script>
     <script src="./app.js"></script>
   </body>
