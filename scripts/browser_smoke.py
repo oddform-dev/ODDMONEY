@@ -7,12 +7,23 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 server=http.server.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 url=f'http://127.0.0.1:{server.server_port}/'
+def preferences(page, language=None, currency=None):
+ page.locator('#settings').click()
+ if language is not None: page.locator('#settingLanguage').select_option(language)
+ if currency is not None: page.locator('#settingCurrency').select_option(currency)
+ page.locator('#form .primary').click()
+
 with sync_playwright() as pw:
  browser=pw.chromium.launch(args=['--no-sandbox'])
  context=browser.new_context(viewport={'width':390,'height':844},locale='en-US',accept_downloads=True)
  p=context.new_page()
  errors=[];p.on('pageerror',lambda e: errors.append(str(e)))
- p.on('dialog',lambda dialog:dialog.accept())
+ decisions={'accept':True};dialog_messages=[]
+ def handle_dialog(dialog):
+  dialog_messages.append(dialog.message)
+  if decisions['accept']: dialog.accept()
+  else: dialog.dismiss()
+ p.on('dialog',handle_dialog)
  p.goto(url)
  p.locator('#save').wait_for()
  assert p.locator('html').get_attribute('lang')=='en',p.locator('body').inner_text()
@@ -22,14 +33,14 @@ with sync_playwright() as pw:
  p.locator('#income').fill('130000.25')
  assert '130' in p.locator('#remaining').inner_text()
  initial=p.evaluate("localStorage.getItem('oddmoney-v2')")
- p.locator('#language').click()
+ preferences(p, language='ru')
  assert p.locator('html').get_attribute('lang')=='ru'
  assert 'Жильё и счета' in p.locator('#rows').inner_text()
  assert p.evaluate("localStorage.getItem('oddmoney-v2')")==initial
  p.reload()
  assert p.locator('html').get_attribute('lang')=='ru'
  assert p.evaluate("localStorage.getItem('oddmoney-v2')")==initial
- p.locator('#language').click()
+ preferences(p, language='en')
  # all main screen labels English; retain underlying default name even if opened and applied.
  assert not re.search('[А-Яа-яЁё]',p.locator('main').inner_text()),p.locator('main').inner_text()
  p.locator('#rows button').first.click()
@@ -85,24 +96,71 @@ with sync_playwright() as pw:
  q.locator('#backup').click();q.locator('#file').set_input_files({'name':'test.json','mimeType':'application/json','buffer':data})
  q.locator('#apply').wait_for();q.locator('#apply').click()
  assert json.loads(q.evaluate("localStorage.getItem('oddmoney-v2')"))['goal']['saved']==1100
+ # Currency changes require confirmation when amounts exist, never change the numerical data.
+ prior=json.loads(p.evaluate("localStorage.getItem('oddmoney-v2')"))
+ decisions['accept']=False
+ preferences(p, currency='USD')
+ assert p.locator('#modal').is_visible()
+ assert 'will not be converted' in dialog_messages[-1]
+ assert json.loads(p.evaluate("localStorage.getItem('oddmoney-v2')"))==prior
+ p.locator('#x').click()
+ decisions['accept']=True
+ preferences(p, currency='USD')
+ after=json.loads(p.evaluate("localStorage.getItem('oddmoney-v2')"))
+ assert after.pop('currency')=='USD'
+ prior.pop('currency',None)
+ assert after==prior
+ assert '$' in p.locator('#remaining').inner_text() and '₽' not in p.locator('main').inner_text()
+ p.reload()
+ assert p.locator('html').get_attribute('lang')=='en' and '$' in p.locator('#remaining').inner_text()
+ p.locator('#goal').click();assert 'Target, $' in p.locator('#inside').inner_text();p.locator('#x').click()
+ p.locator('#historyBtn').click();p.locator('#records details summary').first.click()
+ assert '$' in p.locator('#records').inner_text();p.locator('#x').click()
+ p.locator('#backup').click()
+ with p.expect_download() as info:p.locator('#csv').click()
+ usdcsv=info.value.path().read_text(encoding='utf-8-sig')
+ assert '"Currency"' in usdcsv and '"USD"' in usdcsv
+ q.locator('#backup').click()
+ q.locator('#file').set_input_files({'name':'usd.csv','mimeType':'text/csv','buffer':usdcsv.encode()})
+ q.wait_for_function("() => document.querySelector('#msg').textContent.includes('Валюта CSV не совпадает')")
+ assert json.loads(q.evaluate("localStorage.getItem('oddmoney-v2')")).get('currency','RUB')=='RUB'
+ q.locator('#x').click()
+ # Full v3 JSON restores the accounting currency along with the budget.
+ with p.expect_download() as info:p.locator('#export').click()
+ usddata=info.value.path().read_bytes();p.locator('#x').click()
+ assert json.loads(usddata)['version']==3 and json.loads(usddata)['data']['currency']=='USD'
+ q.locator('#backup').click();q.locator('#file').set_input_files({'name':'usd.json','mimeType':'application/json','buffer':usddata})
+ q.locator('#apply').wait_for()
+ assert 'USD' in q.locator('#inside').inner_text() and '$' in q.locator('#inside').inner_text()
+ q.locator('#apply').click()
+ restored=json.loads(q.evaluate("localStorage.getItem('oddmoney-v2')"))
+ assert restored['currency']=='USD' and restored['goal']['saved']==1100
+ assert '$' in q.locator('#remaining').inner_text()
  p.evaluate('navigator.serviceWorker.ready')
  p.wait_for_function("() => navigator.serviceWorker.controller !== null")
  context.set_offline(True)
  p.reload();assert p.locator('#regular').inner_text()=='Primary income'
+ assert '$' in p.locator('#remaining').inner_text()
  assert p.locator('#rows').inner_text().find('Custom rent')>=0
  context.set_offline(False)
  # Switch while editing history without losing mode/data.
  p.locator('#historyBtn').click();p.locator('#records details summary').first.click();p.locator('.editRow').first.click()
- p.locator('#language').click();assert p.locator('#save').inner_text()=='Обновить запись'
+ preferences(p, language='ru');assert p.locator('#save').inner_text()=='Обновить запись'
+ assert '$' in p.locator('#remaining').inner_text()
  p.locator('#cancelEdit').click()
  assert not errors,errors
- print('Browser smoke passed: RU/EN, retained data and names, payment/template/goal/history, bilingual CSV import, JSON, offline, editing.')
+ print('Browser smoke passed: RU/EN, currency confirmation/cancel, unchanged budget numbers, currency-aware CSV/JSON, offline, editing.')
  for width in [320,360,375,390,430,768,1024]:
   ctx=browser.new_context(viewport={'width':width,'height':900},locale='en-US')
   r=ctx.new_page();r.goto(url)
   assert r.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
-  assert r.locator('#language').is_visible()
-  r.locator('#language').click();assert r.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
+  assert r.locator('#settings').is_visible()
+  r.locator('#settings').click()
+  assert r.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
+  r.locator('#settingLanguage').select_option('ru');r.locator('#settingCurrency').select_option('CHF')
+  r.locator('#form .primary').click()
+  assert r.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
+  assert 'CHF' in r.locator('#remaining').inner_text()
   ctx.close()
  print('Responsive check passed at 320–1024 px in both languages.')
  # Generate reproducible promo cards from the real UI, with synthetic financial data only.
@@ -118,6 +176,16 @@ console.log(JSON.stringify(d));"""],cwd=root,text=True))
   for lang in ['ru','en']:
    for theme in ['dark','light']:
     state=json.loads(json.dumps(fixture));state['dark']=theme=='dark';state['goal']['name']='Отпуск' if lang=='ru' else 'Vacation'
+    state['currency']='RUB' if lang=='ru' else 'USD'
+    if lang=='en':
+     for draft in state['drafts']:
+      draft['amount']/=10
+      for b in draft['bills']:b['amount']/=10
+     for r in state['records']:
+      for k in ['amount','fixed','rem']:r[k]/=10
+      r['plan']['amount']/=10
+      for it in r['items']:it['amount']/=10
+     for k in ['target','saved']:state['goal'][k]/=10
     for i,bill in enumerate(state['drafts'][0]['bills']):bill['name']=(('Платёж ' if lang=='ru' else 'Payment ')+chr(65+i))
     ctx=browser.new_context(viewport={'width':500,'height':1000},device_scale_factor=2,locale='ru-RU' if lang=='ru' else 'en-GB')
     ctx.add_init_script(script="localStorage.setItem('oddmoney-v2',"+json.dumps(json.dumps(state,ensure_ascii=False))+");localStorage.setItem('oddmoney-language',"+json.dumps(lang)+");")

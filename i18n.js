@@ -125,7 +125,6 @@ const Locale = (() => {
   "<div class=\"fields\"><p class=\"sub\">JSON содержит оба дохода, историю, категории, цель, шаблоны и настройки. Храни файл в надёжном месте.</p>": "<div class=\"fields\"><p class=\"sub\">JSON includes both income types, history, categories, savings goal, templates and settings. Keep the file in a safe place.</p>",
   "Сохранить копию JSON": "Save JSON backup",
   "<label class=\"pill\" for=\"file\">Импортировать JSON или CSV</label><input id=\"file\" type=\"file\" accept=\".json,.csv,application/json,text/csv\">": "<label class=\"pill\" for=\"file\">Import JSON or CSV</label><input id=\"file\" type=\"file\" accept=\".json,.csv,application/json,text/csv\">",
-  "<p class=\"sub\">JSON заменяет данные после подтверждения. CSV истории добавляет выплаты. Старые CSV содержат только основной доход. Отдельная таблица категорий предназначена для анализа.</p>": "<p class=\"sub\">JSON replaces data after confirmation. A history CSV adds payments. Older CSVs only contain primary income. The separate category export is for analysis.</p>",
   "Экспорт истории CSV": "Export history CSV",
   "Экспорт категорий CSV": "Export categories CSV",
   "Проверяю файл…": "Checking file…",
@@ -173,7 +172,21 @@ const Locale = (() => {
   "Резерв": "Reserve",
   "Кредит": "Loan",
   "Ипотечный резерв": "Mortgage reserve",
-  "Другие расходы": "Other expenses"
+  "Другие расходы": "Other expenses",
+  "Настройки": "Settings",
+  "Валюта бюджета": "Budget currency",
+  "Одна валюта для всех доходов, категорий, истории и цели. Курсы валют не используются.": "One currency for all income, categories, history and the savings goal. No exchange rates are used.",
+  "Смена валюты заменит обозначение всех сумм, включая историю и цель. Числа не будут пересчитаны. Продолжить?": "Changing currency will relabel every amount, including history and savings. Numbers will not be converted. Continue?",
+  "Сохранить настройки": "Save settings",
+  "Настройки сохранены.": "Settings saved.",
+  "Валюта": "Currency",
+  "Неизвестная валюта бюджета": "Unknown budget currency",
+  "Валюта CSV не совпадает с валютой бюджета. Используй историю в той же валюте или полную копию JSON.": "The CSV currency does not match your budget. Use a history file in the same currency or a full JSON backup.",
+  "Поровну с точным распределением": "Equal split with exact allocation",
+  "Нужна резервная копия ODDMONEY версии 1, 2 или 3": "An ODDMONEY version 1, 2 or 3 backup is required",
+  "После импорта валюта бюджета · ": "Budget currency after import · ",
+  "Проверь валюту и язык. Существующие суммы не конвертируются.": "Review currency and language. Existing amounts will not be converted.",
+  "<p class=\"sub\">JSON заменяет данные и валюту после подтверждения. CSV истории добавляет выплаты только в той же валюте. Старые CSV без валюты считаются рублёвыми. Отдельная таблица категорий предназначена для анализа.</p>": "<p class=\"sub\">JSON replaces data and currency after confirmation. A history CSV adds payments only in the same currency. Older CSV files without a currency are treated as RUB. The category detail export is for analysis.</p>"
 };
   const storageKey = 'oddmoney-language';
   const choose = (saved, preferred) => saved === 'ru' || saved === 'en' ? saved : /^ru(?:-|$)/i.test(preferred || '') ? 'ru' : 'en';
@@ -197,7 +210,7 @@ const Locale = (() => {
     'Восстанови данные из корректной копии. Автосохранение остановлено.',
     'В другой вкладке есть изменения. Экспортируй текущий вариант и перезагрузи страницу.',
     'Заверши редактирование записи.', 'Заверши редактирование перед импортом.',
-    'Запись удалена. ', 'Импорт завершён. Записей в истории · ',
+    'Запись удалена. ', 'Импорт завершён. Записей в истории · ', 'Настройки сохранены.',
     'Не удалось прочитать данные. Хранилище не изменено. ',
     'Данные изменились в другой вкладке. Перед продолжением перезагрузи страницу. Черновик можно экспортировать.',
   ];

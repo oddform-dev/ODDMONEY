@@ -17,6 +17,14 @@ const validDate = (d) =>
 const check = (v, msg = 'Повреждены данные файла') => {
   if (!v) throw Error(msg);
 };
+// A budget has a single accounting currency. Historical data without a currency is RUB.
+const currencySymbols = Object.freeze({
+  RUB:'₽', USD:'$', EUR:'€', GBP:'£', CNY:'CN¥', JPY:'JP¥', KZT:'₸', BYN:'Br',
+  UAH:'₴', TRY:'₺', CHF:'CHF', CAD:'CA$', AUD:'A$', INR:'₹', PLN:'zł', CZK:'Kč',
+  SEK:'SEK', NOK:'NOK', DKK:'DKK', AED:'AED', SGD:'S$', MXN:'MX$', BRL:'R$', KRW:'₩'
+});
+const validCurrency = (code) => typeof code === 'string' && Object.hasOwn(currencySymbols, code);
+const currencyOf = (state) => validCurrency(state?.currency) ? state.currency : 'RUB';
 const palette = ['#9d77ee', '#f0a755', '#3eb893', '#5694e1', '#e87d98', '#8b9db2', '#ea86da', '#35adbf'];
 function fresh(mode) {
   const names = [
@@ -116,6 +124,7 @@ function validate(db) {
     check(str(plan.name) && typeof plan.equal === 'boolean' && [0, 1].includes(plan.mode));
     categories(plan.cats);
   }
+  check(db.currency === undefined || validCurrency(db.currency), 'Неизвестная валюта бюджета');
   const g = db.goal;
   check(
     str(g.name) && number(g.target) && number(g.saved) && validId(g.link) && typeof db.dark === 'boolean',
@@ -183,9 +192,13 @@ function legacy(data) {
 function decode(text) {
   const f = JSON.parse(text.replace(/^\uFEFF/, ''));
   if (f?.app === 'oddmoney' && f.version === 2) return validate(f.data);
+  if (f?.app === 'oddmoney' && f.version === 3) {
+    check(validCurrency(f.data?.currency), 'Неизвестная валюта бюджета');
+    return validate(f.data);
+  }
   check(
     f?.app === 'kuda-babki' && f.version === 1 && f.data && typeof f.data === 'object',
-    'Нужна резервная копия ODDMONEY версии 1 или 2',
+    'Нужна резервная копия ODDMONEY версии 1, 2 или 3',
   );
   const keys = Object.keys(f.data);
   check(
@@ -204,4 +217,4 @@ function decode(text) {
   return legacy(f.data);
 }
 if (typeof module !== 'undefined')
-  module.exports = { allocate, calculate, fresh, legacy, decode, validate };
+  module.exports = { allocate, calculate, fresh, legacy, decode, validate, currencySymbols, validCurrency, currencyOf };

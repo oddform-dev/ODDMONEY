@@ -1,5 +1,10 @@
 # Changelog / История изменений
 
+## 2027-01-01 · Currency settings / Настройки валюты
+
+- EN: Consolidated language and budget currency in Settings, added 24 currencies with no automatic conversion, explicit confirmation before relabeling existing amounts, currency-aware JSON v3 backups and CSV import/export, and offline cache v57.
+- RU: Язык и валюта объединены в настройках; 24 валюты без автоматической конвертации, подтверждение перед сменой обозначения существующих сумм, JSON v3 и CSV с валютой, офлайн-кэш v57.
+
 ## 2027-01-01 · English interface / Английский интерфейс
 
 - EN: Added the Russian/English language switch, local language preference, localized screens, messages and built-in category labels, bilingual CSV import/export, and offline cache v56. Existing user-entered names and budget data are preserved. Added browser smoke tests and reproducible demo screenshots.

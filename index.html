@@ -756,11 +756,26 @@
           padding-bottom: calc(6px + env(safe-area-inset-bottom));
         }
       }
-      .language {
-        font-size: 12px;
-        font-weight: 750;
-        flex-shrink: 0;
+      #settings { flex-shrink: 0; }
+      .settings-group {
+        display: grid;
+        gap: 7px;
       }
+      .settings-group label {
+        display: block;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .settings-group select {
+        width: 100%;
+        min-height: 46px;
+        border: 1px solid var(--line);
+        background: var(--tint);
+        padding: 10px 12px;
+        font-weight: 650;
+      }
+      .settings-hint { line-height: 1.45; margin: 0; }
+
       .header-actions { flex-shrink: 0; gap: 7px; }
       @media (max-width: 520px) {
         #offline { display: none; }
@@ -779,7 +794,9 @@
           <span id="offline" class="brandtag" hidden data-i18n="Без сети ✓">Без сети ✓</span>
         </div>
         <div class="together header-actions">
-          <button type="button" class="icon language" id="language" title="Switch to English" aria-label="Switch to English">EN</button>
+          <button type="button" class="icon" id="settings" title="Настройки" aria-label="Настройки" data-i18n-aria="Настройки" data-i18n-title="Настройки">
+            <svg viewBox="0 0 24 24"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.3 3-.8 2.4-2 .9-2.2-1.1-2 3.5 1.8 1.8v3l-1.8 1.8 2 3.5 2.2-1.1 2 .9.8 2.4h5.4l.8-2.4 2-.9 2.2 1.1 2-3.5-1.8-1.8v-3l1.8-1.8-2-3.5-2.2 1.1-2-.9-.8-2.4Z"/></svg>
+          </button>
           <button class="icon" aria-label="Резервная копия и импорт" data-i18n-aria="Резервная копия и импорт" id="backup">
             <svg viewBox="0 0 24 24"><path d="M3 16v4h18v-4M12 3v12m-5-5 5 5 5-5" /></svg>
           </button>

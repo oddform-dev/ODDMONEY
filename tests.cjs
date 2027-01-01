@@ -66,3 +66,19 @@ test('UI locale keeps custom names and canonical data intact', () => {
   assert.equal(Locale.date('2027-01-01'), '01.01.2027');
   assert.equal(JSON.stringify(state), original);
 });
+test('currency-aware v3 backups preserve legacy RUB amounts and reject unknown currency', () => {
+  const { currencyOf, currencySymbols } = require('./budget.js');
+  const state = legacy({});
+  state.drafts[0].amount = 12345.67;
+  state.goal.target = 90000;
+  assert.equal(currencyOf(state), 'RUB');
+  assert.equal(Object.keys(currencySymbols).length, 24);
+  const old = decode(JSON.stringify({app:'oddmoney',version:2,data:state}));
+  assert.equal(currencyOf(old), 'RUB');
+  const eur = decode(JSON.stringify({app:'oddmoney',version:3,data:{...state,currency:'EUR'}}));
+  assert.equal(eur.currency, 'EUR');
+  assert.equal(eur.drafts[0].amount, 12345.67);
+  assert.equal(eur.goal.target, 90000);
+  assert.throws(() => decode(JSON.stringify({app:'oddmoney',version:3,data:state})));
+  assert.throws(() => validate({...state,currency:'XYZ'}));
+});

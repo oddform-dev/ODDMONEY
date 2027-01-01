@@ -55,14 +55,14 @@ The long-term goal is to develop an accessible mobile personal finance applicati
 - Custom categories, percentage-based allocation, equal distribution and reusable templates.
 - Budget visualization, validation, draft autosave, editable distribution history and statistics.
 - Savings goal tracking based on actual amounts set aside.
-- JSON backup and restore, including legacy kuda-babki v1 and ODDMONEY v2 backups.
-- CSV history import and export, with duplicate detection on import.
+- JSON backup and restore, including legacy kuda-babki v1, ODDMONEY v2, and currency-aware v3 backups.
+- Currency-aware CSV history import and export, with duplicate detection on import. CSV imports must match the budget currency.
 - Russian and English interfaces, light and dark themes, responsive layout and offline support after initial loading.
-- Switch the interface language in the header; the preference is remembered, while custom names and saved budget data remain unchanged.
+- Open Settings (gear icon) to choose the interface language and one of 24 budget currencies. Custom names and saved numerical amounts remain unchanged.
 
 ## Project status and roadmap
 
-ODDMONEY is under active development. The current version is an installable progressive web app (PWA) with a Russian and English interfaces. The January 1, 2027 update adds a language switch, bilingual history CSV support and offline cache v56, while preserving existing budget data.
+ODDMONEY is under active development. The current version is an installable progressive web app (PWA) with a Russian and English interfaces. The January 1, 2027 update adds language and currency settings, bilingual history CSV support and offline cache v57, while preserving existing budget data.
 
 A dedicated mobile application is planned for the future. Release dates and target platforms have not yet been announced. The existing PWA is the currently available product.
 
@@ -84,6 +84,8 @@ A dedicated mobile application is planned for the future. Release dates and targ
 ODDMONEY does not connect to banks or send budget data to its own server. Settings, calculations and history are stored locally in the browser.
 
 Data is not automatically synchronized across devices. Clearing browser or site data can remove saved information.
+
+One budget uses one currency. Changing it relabels all amounts, including history and savings, without converting them. Existing budgets and older backups without currency are treated as RUB.
 
 To migrate to another device, export a JSON backup, import it on the new device, review the summary and confirm. JSON import replaces the current budget; keep a copy of existing data and retain the original backup until the restored data has been verified after restarting the app.
 

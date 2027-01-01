@@ -1,6 +1,10 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
-const { t, categoryName, billName } = Locale;
+const { t: translate, categoryName, billName } = Locale;
+// Replace the ruble placeholder only in our own translated UI strings; never rewrite user data.
+const currentCurrency = () => currencyOf(db);
+const symbol = (code = currentCurrency()) => currencySymbols[code] || currencySymbols.RUB;
+const t = (source) => String(translate(source) ?? '').replaceAll('₽', symbol());
 const esc = (v) =>
   String(v)
     .replaceAll('&', '&amp;')
@@ -8,7 +12,12 @@ const esc = (v) =>
     .replaceAll('>', '&gt;')
     .replaceAll('"', '&quot;');
 const fmt = (x) => Locale.formatNumber(x);
-const money = (x) => fmt(x) + ' ₽';
+const money = (x, code = currentCurrency()) => {
+  const sign = symbol(code);
+  const prefix = Locale.language() === 'en' &&
+    ['USD','EUR','GBP','CNY','JPY','CAD','AUD','INR','SGD','MXN','BRL','KRW'].includes(code);
+  return prefix ? sign + fmt(x) : fmt(x) + ' ' + sign;
+};
 const ruDate = (x) => x.split('-').reverse().join('.');
 const displayDate = (x) => Locale.date(x);
 const names = ['Основной доход', 'Дополнительный доход']; // Stable CSV type identifiers.
@@ -101,6 +110,7 @@ function closeModal() {
 $('x').onclick = closeModal;
 function select(i) {
   mode = i;
+  applyLanguage();
   invalid = false;
   const d = draft();
   $('income').value = d.amount ? fmt(d.amount) : '';
@@ -157,26 +167,27 @@ function summary() {
   $('progress').hidden = !g.target;
   $('recentText').textContent = stats(db.records.filter((r) => r.date.startsWith(today().slice(0, 7))));
 }
-function stats(rows) {
+function stats(rows, code = currentCurrency()) {
+  const amount = (x) => money(x, code);
   return rows.length
     ? t('Основной доход ') +
-        money(
+        amount(
           total(
             rows.filter((r) => !r.mode),
             (r) => r.amount,
           ),
         ) +
         t(' · Дополнительный ') +
-        money(
+        amount(
           total(
             rows.filter((r) => r.mode),
             (r) => r.amount,
           ),
         ) +
         t(' · Платежи ') +
-        money(total(rows, (r) => r.fixed)) +
+        amount(total(rows, (r) => r.fixed)) +
         t(' · К распределению ') +
-        money(total(rows, (r) => r.rem)) +
+        amount(total(rows, (r) => r.rem)) +
         t(' · Записей ') +
         rows.length
     : t('За этот период записей нет.');
@@ -240,7 +251,7 @@ function paint() {
         button('next', t('Ещё выплата'), 'link') +
         '</div>'
       : d.equal
-        ? t('Поровну с точностью до рубля')
+        ? t('Поровну с точным распределением')
         : t('Нажми на категорию, чтобы изменить долю');
   if (editing)
     $('cancelEdit').onclick = () => {
@@ -258,23 +269,54 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.i18nAria)); });
   document.querySelectorAll('[data-i18n-title]').forEach((el) => { el.title = t(el.dataset.i18nTitle); });
-  const switcher = $('language');
-  switcher.textContent = Locale.language() === 'ru' ? 'EN' : 'RU';
-  switcher.title = Locale.language() === 'ru' ? 'Switch to English' : 'Переключить на русский';
-  switcher.setAttribute('aria-label', switcher.title);
 }
-$('language').onclick = () => {
-  // A dialog is modal so its unfinished form remains protected from the toggle.
-  const previous = Locale.language();
-  Locale.setLanguage(previous === 'ru' ? 'en' : 'ru');
-  const noticeText = $('notice').firstChild;
-  if (noticeText?.nodeType === Node.TEXT_NODE) noticeText.nodeValue = Locale.translateNotice(noticeText.nodeValue, previous);
-  $('notice').querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
-  applyLanguage();
-  if (!invalid && draft().amount) $('income').value = fmt(draft().amount);
-  paint();
-};
-applyLanguage();
+function currencyName(code) {
+  try {
+    return new Intl.DisplayNames([Locale.language()], { type: 'currency' }).of(code) || code;
+  } catch {
+    return code;
+  }
+}
+function settings() {
+  const selectedLanguage = Locale.language();
+  const selectedCurrency = currentCurrency();
+  const options = Object.keys(currencySymbols).map((code) =>
+    '<option value="' + code + '"' + (code === selectedCurrency ? ' selected' : '') + '>' +
+    esc(code + ' · ' + currencyName(code) + ' (' + symbol(code) + ')') + '</option>'
+  ).join('');
+  form(
+    t('Настройки'),
+    '<div class="settings-group"><label for="settingLanguage">' + t('Язык интерфейса') + '</label>' +
+      '<select id="settingLanguage"><option value="ru"' + (selectedLanguage === 'ru' ? ' selected' : '') + '>Русский</option>' +
+      '<option value="en"' + (selectedLanguage === 'en' ? ' selected' : '') + '>English</option></select></div>' +
+    '<div class="settings-group"><label for="settingCurrency">' + t('Валюта бюджета') + '</label>' +
+      '<select id="settingCurrency">' + options + '</select></div>' +
+    '<p class="sub settings-hint">' + t('Одна валюта для всех доходов, категорий, истории и цели. Курсы валют не используются.') + '</p>',
+    () => {
+      const language = $('settingLanguage').value;
+      const currency = $('settingCurrency').value;
+      check(validCurrency(currency), t('Неизвестная валюта бюджета'));
+      if (currency !== selectedCurrency) {
+        const hasAmounts = db.records.length || db.goal.target || db.goal.saved ||
+          db.drafts.some((d) => d.amount || d.bills.some((b) => b.amount)) ||
+          (editing && (editing.draft.amount || editing.draft.bills.some((b) => b.amount)));
+        if (hasAmounts && !confirm(t('Смена валюты заменит обозначение всех сумм, включая историю и цель. Числа не будут пересчитаны. Продолжить?'))) return;
+        if (!transact((n) => { n.currency = currency; })) return;
+      }
+      const previous = Locale.language();
+      Locale.setLanguage(language);
+      const noticeText = $('notice').firstChild;
+      if (noticeText?.nodeType === Node.TEXT_NODE)
+        noticeText.nodeValue = Locale.translateNotice(noticeText.nodeValue, previous);
+      closeModal();
+      applyLanguage();
+      if (!invalid && draft().amount) $('income').value = fmt(draft().amount);
+      paint();
+    },
+    t('Сохранить настройки'),
+  );
+}
+$('settings').onclick = settings;
 $('regular').onclick = () => select(0);
 $('extra').onclick = () => select(1);
 $('theme').onclick = () => {
@@ -383,7 +425,7 @@ $('copy').onclick = async () => {
     c = calculate(d);
   if (errors(d, c)) return;
   const text = [
-    'ODDMONEY · ' + displayDate(d.date),
+    'ODDMONEY · ' + currentCurrency() + ' · ' + displayDate(d.date),
     t(names[mode]) + ' ' + money(d.amount),
     t('Платежи ') + money(c.fixed),
     t('К распределению ') + money(c.rem),
@@ -822,7 +864,7 @@ function backup() {
   }
   download(
     JSON.stringify(
-      { app: 'oddmoney', version: 2, exportedAt: new Date().toISOString(), data: db },
+      { app: 'oddmoney', version: 3, exportedAt: new Date().toISOString(), data: { ...db, currency: currentCurrency() } },
       null,
       2,
     ),
@@ -833,12 +875,12 @@ function backup() {
 function csv(detail) {
   const rows = [
     detail
-      ? ['ID', t('Категория'), t('Процент'), t('Сумма')]
-      : ['ID', ...['Дата', 'Тип', 'Доход', 'Платежи', 'Остаток', 'Категории JSON'].map(t)],
+      ? ['ID', t('Категория'), t('Процент'), t('Сумма'), t('Валюта')]
+      : ['ID', ...['Дата', 'Тип', 'Доход', 'Платежи', 'Остаток', 'Категории JSON', 'Валюта'].map(t)],
   ];
   for (const r of db.records) {
-    if (detail) for (const it of r.items) rows.push([r.id, it.name, it.pct, it.amount]);
-    else rows.push([r.id, r.date, t(names[r.mode]), r.amount, r.fixed, r.rem, JSON.stringify(r.items)]);
+    if (detail) for (const it of r.items) rows.push([r.id, it.name, it.pct, it.amount, currentCurrency()]);
+    else rows.push([r.id, r.date, t(names[r.mode]), r.amount, r.fixed, r.rem, JSON.stringify(r.items), currentCurrency()]);
   }
   const quote = (v) => '"' + (/^[=+@\-\t\r]/.test(v) ? "'" : '') + String(v).replaceAll('"', '""') + '"';
   download(
@@ -880,8 +922,14 @@ function importCSV(text) {
   );
   check(rows.length, t('Нет записей'));
   const list = [];
-  if (['ID;Дата;Тип;Доход;Платежи;Остаток;Категории JSON', 'ID;Date;Type;Income;Payments;Remaining;Categories JSON'].includes(header.join(';'))) {
-    for (const [id, date, type, a, b, c, items] of rows) {
+  const oldHeaders = ['ID;Дата;Тип;Доход;Платежи;Остаток;Категории JSON', 'ID;Date;Type;Income;Payments;Remaining;Categories JSON'];
+  const headerText = header.join(';');
+  const hasCurrency = [oldHeaders[0] + ';Валюта', oldHeaders[1] + ';Currency'].includes(headerText);
+  const mismatch = t('Валюта CSV не совпадает с валютой бюджета. Используй историю в той же валюте или полную копию JSON.');
+  if (hasCurrency || oldHeaders.includes(headerText)) {
+    for (const [id, date, type, a, b, c, items, code] of rows) {
+      check((hasCurrency ? code : 'RUB') === currentCurrency(), mismatch);
+      check(!hasCurrency || validCurrency(code), t('Неизвестная валюта бюджета'));
       const amount = input(a),
         fixed = input(b),
         rem = input(c);
@@ -893,6 +941,7 @@ function importCSV(text) {
       header.join(';') === 'Дата;Основной доход;Обязательные платежи;Остаток;Категория;Процент;Сумма',
       t('Нужен CSV истории ODDMONEY. Детализация категорий отдельно не восстанавливает выплаты.'),
     );
+    check(currentCurrency() === 'RUB', mismatch);
     let current = null,
       pct = 0;
     for (const [date, a, b, c, name, p, v] of rows) {
@@ -948,7 +997,7 @@ function tools() {
     t('<div class="fields"><p class="sub">JSON содержит оба дохода, историю, категории, цель, шаблоны и настройки. Храни файл в надёжном месте.</p>') +
       button('export', t('Сохранить копию JSON'), 'primary') +
       t('<label class="pill" for="file">Импортировать JSON или CSV</label><input id="file" type="file" accept=".json,.csv,application/json,text/csv">') +
-      t('<p class="sub">JSON заменяет данные после подтверждения. CSV истории добавляет выплаты. Старые CSV содержат только основной доход. Отдельная таблица категорий предназначена для анализа.</p>') +
+      t('<p class="sub">JSON заменяет данные и валюту после подтверждения. CSV истории добавляет выплаты только в той же валюте. Старые CSV без валюты считаются рублёвыми. Отдельная таблица категорий предназначена для анализа.</p>') +
       button('csv', t('Экспорт истории CSV')) +
       button('details', t('Экспорт категорий CSV')) +
       '</div>',
@@ -979,12 +1028,12 @@ function tools() {
         '<div class="fields"><p>' +
           report +
           t('</p><p class="sub">После импорта</p><p>') +
-          stats(next.records) +
+          stats(next.records, currencyOf(next)) +
           t('</p><p>Цель · ') +
           esc(next.goal.name || t('без названия')) +
           ' · ' +
-          money(next.goal.saved) +
-          '</p>' +
+          money(next.goal.saved, currencyOf(next)) +
+          '</p><p class="sub">' + t('После импорта валюта бюджета · ') + esc(currencyOf(next)) + '</p>' +
           button('before', t('Сохранить текущие данные JSON')) +
           button('apply', t('Подтвердить импорт'), 'primary') +
           button('cancel', t('Отмена'), 'link') +
