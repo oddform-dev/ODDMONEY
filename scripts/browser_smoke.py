@@ -117,7 +117,7 @@ const c=calculate(b);d.records=[{id:'demo-extra',mode:1,date:b.date,amount:b.amo
 console.log(JSON.stringify(d));"""],cwd=root,text=True))
   for lang in ['ru','en']:
    for theme in ['dark','light']:
-    state=json.loads(json.dumps(fixture));state['dark']=theme=='dark'
+    state=json.loads(json.dumps(fixture));state['dark']=theme=='dark';state['goal']['name']='Отпуск' if lang=='ru' else 'Vacation'
     for i,bill in enumerate(state['drafts'][0]['bills']):bill['name']=(('Платёж ' if lang=='ru' else 'Payment ')+chr(65+i))
     ctx=browser.new_context(viewport={'width':500,'height':1000},device_scale_factor=2,locale='ru-RU' if lang=='ru' else 'en-GB')
     ctx.add_init_script(script="localStorage.setItem('oddmoney-v2',"+json.dumps(json.dumps(state,ensure_ascii=False))+");localStorage.setItem('oddmoney-language',"+json.dumps(lang)+");")
@@ -131,10 +131,10 @@ main { width: 100% !important; max-width: 452px !important; border-radius: 25px;
 ''')
     shot.screenshot(path=str(out/f'{lang}-main-{theme}.png'),full_page=True,animations='disabled')
     assert (out/f'{lang}-main-{theme}.png').stat().st_size>10000
-    shot.locator('#historyBtn').click()
-    shot.locator('#records details summary').first.click()
-    shot.screenshot(path=str(out/f'{lang}-history-{theme}.png'),full_page=True,animations='disabled')
-    assert (out/f'{lang}-history-{theme}.png').stat().st_size>10000
+    shot.locator('#goal').click()
+    shot.locator('#modalName').wait_for()
+    shot.screenshot(path=str(out/f'{lang}-goal-{theme}.png'),full_page=False,animations='disabled')
+    assert (out/f'{lang}-goal-{theme}.png').stat().st_size>10000
     ctx.close()
   print('Generated eight RU/EN promotional previews with synthetic data.')
  browser.close()
