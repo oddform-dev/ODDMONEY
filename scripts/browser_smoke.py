@@ -33,6 +33,19 @@ with sync_playwright() as pw:
  p.locator('#income').fill('130000.25')
  assert '130' in p.locator('#remaining').inner_text()
  initial=p.evaluate("localStorage.getItem('oddmoney-v2')")
+ assert initial and json.loads(initial)['drafts'][0]['amount']==130000.25
+ # A first-time English user must keep English without ever opening Settings.
+ p.reload()
+ assert p.locator('html').get_attribute('lang')=='en'
+ assert p.locator('#regular').inner_text()=='Primary income'
+ assert p.evaluate("localStorage.getItem('oddmoney-v2')")==initial
+ # Preserve the Russian fallback for existing budgets with no language preference.
+ legacy_context=browser.new_context(locale='en-US')
+ legacy_context.add_init_script(script="localStorage.setItem('oddmoney-v2',"+json.dumps(initial)+");")
+ old_page=legacy_context.new_page();old_page.goto(url)
+ assert old_page.locator('html').get_attribute('lang')=='ru'
+ assert old_page.locator('#regular').inner_text()=='Основной доход'
+ legacy_context.close()
  preferences(p, language='ru')
  assert p.locator('html').get_attribute('lang')=='ru'
  assert 'Жильё и счета' in p.locator('#rows').inner_text()
@@ -135,7 +148,79 @@ with sync_playwright() as pw:
  q.locator('#apply').click()
  restored=json.loads(q.evaluate("localStorage.getItem('oddmoney-v2')"))
  assert restored['currency']=='USD' and restored['goal']['saved']==1100
- assert '$' in q.locator('#remaining').inner_text()
+ assert '('navigator.serviceWorker.ready')
+ p.wait_for_function("() => navigator.serviceWorker.controller !== null")
+ context.set_offline(True)
+ p.reload();assert p.locator('#regular').inner_text()=='Primary income'
+ assert '$' in p.locator('#remaining').inner_text()
+ assert p.locator('#rows').inner_text().find('Custom rent')>=0
+ context.set_offline(False)
+ # Switch while editing history without losing mode/data.
+ p.locator('#historyBtn').click();p.locator('#records details summary').first.click();p.locator('.editRow').first.click()
+ preferences(p, language='ru');assert p.locator('#save').inner_text()=='Обновить запись'
+ assert '$' in p.locator('#remaining').inner_text()
+ p.locator('#cancelEdit').click()
+ assert not errors,errors
+ print('Browser smoke passed: RU/EN, currency confirmation/cancel, unchanged budget numbers, currency-aware CSV/JSON, offline, editing.')
+ for width in [320,360,375,390,430,768,1024]:
+  ctx=browser.new_context(viewport={'width':width,'height':900},locale='en-US')
+  r=ctx.new_page();r.goto(url)
+  assert r.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
+  assert r.locator('#settings').is_visible()
+  r.locator('#settings').click()
+  assert r.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
+  r.locator('#settingLanguage').select_option('ru');r.locator('#settingCurrency').select_option('CHF')
+  r.locator('#form .primary').click()
+  assert r.evaluate('document.documentElement.scrollWidth <= window.innerWidth'),width
+  assert 'CHF' in r.locator('#remaining').inner_text()
+  ctx.close()
+ print('Responsive check passed at 320–1024 px in both languages.')
+ # Generate reproducible promo cards from the real UI, with synthetic financial data only.
+ if '--screenshots' in sys.argv:
+  out=root/'promo-output';out.mkdir(exist_ok=True)
+  fixture=json.loads(subprocess.check_output(['node','-e',"""const {calculate, legacy}=require('./budget.js');
+const d=legacy({}); const a=d.drafts[0]; const b=d.drafts[1];
+a.amount=60000; b.amount=12000;
+a.bills=[{id:'bill-a',name:'Payment A',amount:15000,repeat:true,skip:false,paid:false},{id:'bill-b',name:'Payment B',amount:5000,repeat:true,skip:false,paid:false}];
+d.goal={name:'',target:50000,saved:20000,link:'savings'};
+const c=calculate(b);d.records=[{id:'demo-extra',mode:1,date:b.date,amount:b.amount,fixed:c.fixed,rem:c.rem,plan:b,items:b.cats.map((cat,i)=>({name:cat.name,pct:cat.pct,amount:c.amounts[i]}))}];
+console.log(JSON.stringify(d));"""],cwd=root,text=True))
+  for lang in ['ru','en']:
+   for theme in ['dark','light']:
+    state=json.loads(json.dumps(fixture));state['dark']=theme=='dark';state['goal']['name']='Отпуск' if lang=='ru' else 'Vacation'
+    state['currency']='RUB' if lang=='ru' else 'USD'
+    if lang=='en':
+     for draft in state['drafts']:
+      draft['amount']/=10
+      for b in draft['bills']:b['amount']/=10
+     for r in state['records']:
+      for k in ['amount','fixed','rem']:r[k]/=10
+      r['plan']['amount']/=10
+      for it in r['items']:it['amount']/=10
+     for k in ['target','saved']:state['goal'][k]/=10
+    for i,bill in enumerate(state['drafts'][0]['bills']):bill['name']=(('Платёж ' if lang=='ru' else 'Payment ')+chr(65+i))
+    ctx=browser.new_context(viewport={'width':500,'height':1000},device_scale_factor=2,locale='ru-RU' if lang=='ru' else 'en-GB')
+    ctx.add_init_script(script="localStorage.setItem('oddmoney-v2',"+json.dumps(json.dumps(state,ensure_ascii=False))+");localStorage.setItem('oddmoney-language',"+json.dumps(lang)+");")
+    shot=ctx.new_page();shot.goto(url)
+    assert shot.locator('html').get_attribute('lang')==lang
+    shot.locator('#rows button').first.wait_for()
+    shot.add_style_tag(content='''html { background: #e8e3f9 !important; }
+body { margin: 0 !important; padding: 24px !important; background: linear-gradient(145deg,#f6f3ff,#ded7f5) !important; }
+main { width: 100% !important; max-width: 452px !important; border-radius: 25px; padding: 3px 15px 16px !important; background: var(--bg); box-shadow: 0 16px 38px #23175336; border: 1px solid var(--line); }
+.action { position: static !important; padding-bottom: 0 !important; }
+''')
+    shot.screenshot(path=str(out/f'{lang}-main-{theme}.png'),full_page=True,animations='disabled')
+    assert (out/f'{lang}-main-{theme}.png').stat().st_size>10000
+    shot.locator('#goal').click()
+    shot.locator('#modalName').wait_for()
+    shot.screenshot(path=str(out/f'{lang}-goal-{theme}.png'),full_page=False,animations='disabled')
+    assert (out/f'{lang}-goal-{theme}.png').stat().st_size>10000
+    ctx.close()
+  print('Generated eight RU/EN promotional previews with synthetic data.')
+ browser.close()
+server.shutdown()
+ in q.locator('#remaining').inner_text()
+ assert q.locator('html').get_attribute('lang')=='ru'  # JSON does not replace the per-browser language.
  p.evaluate('navigator.serviceWorker.ready')
  p.wait_for_function("() => navigator.serviceWorker.controller !== null")
  context.set_offline(True)

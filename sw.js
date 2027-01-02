@@ -1,4 +1,4 @@
-const CACHE = 'oddmoney-v57';
+const CACHE = 'oddmoney-v58';
 const shell = [
   './index.html',
   './i18n.js',

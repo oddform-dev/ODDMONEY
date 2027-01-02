@@ -1,5 +1,10 @@
 # Changelog / История изменений
 
+## 2027-01-02 · First-run language persistence / Сохранение языка при первом запуске
+
+- EN: Preserve the automatically detected interface language after the first draft autosave, keep the Russian fallback for existing budgets, clarify backup language behavior, and update the offline cache to v58.
+- RU: Автоматически выбранный язык сохраняется после первого автосохранения черновика. Для существующих бюджетов без настройки языка сохранён русский по умолчанию. Уточнено описание резервной копии, офлайн-кэш v58.
+
 ## 2027-01-01 · Currency settings / Настройки валюты
 
 - EN: Consolidated language and budget currency in Settings, added 24 currencies with no automatic conversion, explicit confirmation before relabeling existing amounts, currency-aware JSON v3 backups and CSV import/export, and offline cache v57.

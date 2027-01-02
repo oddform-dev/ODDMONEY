@@ -62,7 +62,7 @@ The long-term goal is to develop an accessible mobile personal finance applicati
 
 ## Project status and roadmap
 
-ODDMONEY is under active development. The current version is an installable progressive web app (PWA) with a Russian and English interfaces. The January 1, 2027 update adds language and currency settings, bilingual history CSV support and offline cache v57, while preserving existing budget data.
+ODDMONEY is under active development. The current version is an installable progressive web app (PWA) with Russian and English interfaces. The January 1, 2027 update adds language and currency settings, bilingual history CSV support and offline cache v57, while preserving existing budget data. The January 2 maintenance update preserves the automatically selected language after the first draft is saved (offline cache v58).
 
 A dedicated mobile application is planned for the future. Release dates and target platforms have not yet been announced. The existing PWA is the currently available product.
 
@@ -89,7 +89,7 @@ One budget uses one currency. Changing it relabels all amounts, including histor
 
 To migrate to another device, export a JSON backup, import it on the new device, review the summary and confirm. JSON import replaces the current budget; keep a copy of existing data and retain the original backup until the restored data has been verified after restarting the app.
 
-Legacy storage keys are read without deletion during migration. Use the same browser or installed PWA when updating, and close old tabs before upgrading. CSV history import adds records and skips duplicates; legacy CSV files contain primary income only. Category CSV files are intended for analysis. Use JSON for a full backup including settings and the savings goal.
+Legacy storage keys are read without deletion during migration. Use the same browser or installed PWA when updating, and close old tabs before upgrading. CSV history import adds records and skips duplicates; legacy CSV files contain primary income only. Category CSV files are intended for analysis. Use JSON for a full budget backup including the currency, theme and savings goal. The interface language is stored separately in each browser and is not included in the backup.
 
 ## Development
 

@@ -122,7 +122,7 @@ const Locale = (() => {
   "Эти записи уже есть в истории.": "These records are already in your history.",
   "Заверши редактирование перед импортом.": "Finish editing before importing.",
   "Копия и перенос": "Backup and transfer",
-  "<div class=\"fields\"><p class=\"sub\">JSON содержит оба дохода, историю, категории, цель, шаблоны и настройки. Храни файл в надёжном месте.</p>": "<div class=\"fields\"><p class=\"sub\">JSON includes both income types, history, categories, savings goal, templates and settings. Keep the file in a safe place.</p>",
+  "<div class=\"fields\"><p class=\"sub\">JSON содержит оба дохода, историю, категории, цель, шаблоны и настройки бюджета, включая валюту. Язык интерфейса хранится в браузере отдельно. Храни файл в надёжном месте.</p>": "<div class=\"fields\"><p class=\"sub\">JSON includes both income types, history, categories, savings goal, templates and budget settings, including currency. The interface language is stored separately in the browser. Keep the file in a safe place.</p>",
   "Сохранить копию JSON": "Save JSON backup",
   "<label class=\"pill\" for=\"file\">Импортировать JSON или CSV</label><input id=\"file\" type=\"file\" accept=\".json,.csv,application/json,text/csv\">": "<label class=\"pill\" for=\"file\">Import JSON or CSV</label><input id=\"file\" type=\"file\" accept=\".json,.csv,application/json,text/csv\">",
   "Экспорт истории CSV": "Export history CSV",
@@ -194,7 +194,12 @@ const Locale = (() => {
   try {
     const store = globalThis.localStorage;
     const existing = store && (store.getItem('oddmoney-v2') !== null || Object.keys(store).some((key) => key.startsWith('kudaBabki')));
-    lang = choose(store?.getItem(storageKey), existing ? 'ru' : globalThis.navigator?.language || 'ru');
+    const saved = store?.getItem(storageKey);
+    lang = choose(saved, existing ? 'ru' : globalThis.navigator?.language || 'ru');
+    // Keep the first-run locale when the first budget is autosaved.
+    if (!existing && saved !== 'ru' && saved !== 'en') {
+      try { store?.setItem(storageKey, lang); } catch { /* works for this session */ }
+    }
   }
   catch { lang = choose(null, globalThis.navigator?.language || 'ru'); }
   const language = () => lang;
